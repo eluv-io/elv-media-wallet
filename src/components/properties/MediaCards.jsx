@@ -229,6 +229,20 @@ const MediaDetailsModal = observer(({
                     { progress > 0 ? "Resume" : "Play" }
                   </Linkish>
               }
+              {
+                !display.trailer_video ? null :
+                  <Linkish
+                    title="View Trailer"
+                    onClick={() => mediaPropertyStore.SetVideoModalInfo({
+                      videoLink: display.trailer_video,
+                      videoLinkInfo: display.trailer_video_info
+                    })}
+                    className={S("details-modal__button", "details-modal__button--secondary")}
+                  >
+                    <ImageIcon icon={PlayIcon}/>
+                    View Trailer
+                  </Linkish>
+              }
             </div>
           </div>
         </div>

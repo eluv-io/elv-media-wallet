@@ -878,7 +878,7 @@
     font-size: 16px;
     font-weight: 400;
     gap: 10px;
-    padding: 7px 40px 7px 20px;
+    padding: 7px 25px 7px 20px;
 
     svg {
       height: 15px;
@@ -895,6 +895,11 @@
       * {
         color: var(--property-text-primary);
       }
+    }
+
+    &--secondary {
+      background-color: transparent;
+      border: 1px solid var(--property-background-tertiary);
     }
   }
 
