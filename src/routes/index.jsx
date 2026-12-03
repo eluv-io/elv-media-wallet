@@ -293,6 +293,16 @@ const UserRouteWrapper = observer(({children}) => {
 
 const RouteWrapper = observer(({routes, children}) => {
   const match = useRouteMatch();
+  const [checkingSession, setCheckingSession] = useState(false);
+
+  useEffect(() => {
+    if(!rootStore.loggedIn) { return; }
+
+    setCheckingSession(true);
+
+    rootStore.CheckAuthSession(3 * 60 * 60 * 1000)
+      .finally(() => setCheckingSession(false));
+  }, [match.path, rootStore.loggedIn]);
 
   useEffect(() => {
     const currentRoute = routes.find(route => match.path === route.path);
@@ -339,7 +349,7 @@ const RouteWrapper = observer(({routes, children}) => {
     }
   });
 
-  if(rootStore.signingOut) {
+  if(checkingSession || rootStore.signingOut) {
     return <PageLoader />;
   }
 

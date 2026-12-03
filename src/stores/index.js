@@ -1118,7 +1118,7 @@ class RootStore {
           this.SignOut({message: this.l10n.login.errors.forced_logout});
         }
 
-        this.CheckAuthSession();
+        this.CheckAuthSession(60 * 60 * 1000);
       };
 
       if(!this.useLocalAuth) {
