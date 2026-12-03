@@ -1118,7 +1118,7 @@ class RootStore {
           this.SignOut({message: this.l10n.login.errors.forced_logout});
         }
 
-        this.rootStore.CheckAuthSession();
+        this.CheckAuthSession();
       };
 
       if(!this.useLocalAuth) {
@@ -2454,13 +2454,14 @@ class RootStore {
     }
   }
 
-  CheckAuthSession = flow(function * (expirationBuffer = 3 * 60 * 60 * 1000) {
+  CheckAuthSession = flow(function * (expirationBuffer=60 * 60 * 1000) {
     return yield this.LoadResource({
       key: "CheckAuthSession",
       id: "check-auth-session",
-      anonymous: true,
-      ttl: 20,
+      ttlSeconds: 30 * 60,
       Load: async () => {
+        if(!this.loggedIn) { return; }
+
         let {provider, expiresAt, openIdRefreshToken, nonce, installId} = this.AuthInfo() || {};
 
         if(!provider || expiresAt - Date.now() > expirationBuffer) {
@@ -2952,7 +2953,7 @@ class RootStore {
 
 
   // Ensure the specified load method is called only once unless forced
-  LoadResource = flow(function * ({key, id, force=false, anonymous=false, ttl, Load}) {
+  LoadResource = flow(function * ({key, id, force=false, anonymous=false, ttlSeconds, Load}) {
     if(anonymous) {
       key = `load${key}-anonymous`;
     } else if(!anonymous) {
@@ -2963,7 +2964,7 @@ class RootStore {
       key = `load${key}-${this.currentAddress || "anonymous"}`;
     }
 
-    if(force || (ttl && this._resources[key]?.[id] && Date.now() - this._resources[key][id].retrievedAt > ttl * 1000)) {
+    if(force || (ttlSeconds && this._resources[key]?.[id] && Date.now() - this._resources[key][id].retrievedAt > ttlSeconds * 1000)) {
       // Force - drop all loaded content
       this._resources[key] = {};
     }

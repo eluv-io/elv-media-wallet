@@ -133,7 +133,7 @@ class MediaStore {
 
     this.mediaTags = yield this.LoadResource({
       key: "MediaTags",
-      ttl: 60,
+      ttlSeconds: 60,
       id: key,
       Load: async () => {
         const {tracks} = await this.QueryAIAPI({

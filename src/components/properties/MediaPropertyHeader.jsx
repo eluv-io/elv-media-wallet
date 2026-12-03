@@ -935,7 +935,7 @@ const HeaderLinks = observer(({mediaProperty}) => {
         <RenderAction
           key={item.id}
           action={item}
-          Component={params =>
+          Component={({active, ...params}) =>
             <Linkish
               {...params}
               target=""
@@ -943,7 +943,7 @@ const HeaderLinks = observer(({mediaProperty}) => {
                 !CSS.supports("color", item.text_color) ? {} :
                   {"--text-color": item.text_color}
               }
-              className={S("header-links__link", params.active ? "header-links__link--active" : "")}
+              className={S("header-links__link", active ? "header-links__link--active" : "")}
             >
               <ImageIcon className={S("header-links__link-icon")} icon={item.icon?.url || ""} label={item.text} />
               {item.text}

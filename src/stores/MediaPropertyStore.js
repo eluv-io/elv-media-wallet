@@ -1601,7 +1601,7 @@ class MediaPropertyStore {
       key: "MediaPropertySlugs",
       id: "media-property-slugs",
       anonymous: true,
-      ttl: 30,
+      ttlSeconds: 30,
       Load: async () => {
         let metadata;
         if(this.client) {
@@ -1911,7 +1911,7 @@ class MediaPropertyStore {
     return yield this.LoadResource({
       key: "OwnedItems",
       id: `owned-items-${marketplaceId}`,
-      ttl: 60,
+      ttlSeconds: 60,
       force,
       Load: async () => {
         if(!this.rootStore.loggedIn) {
@@ -1934,7 +1934,7 @@ class MediaPropertyStore {
     return yield this.LoadResource({
       key: "LocalizationKey",
       id: `localization-key-${mediaPropertyId}`,
-      ttl: 60,
+      ttlSeconds: 60,
       anonymous: true,
       Load: async () => {
         // Localization
@@ -2934,7 +2934,7 @@ class MediaPropertyStore {
     let {contents, versionHashes} = yield this.LoadResource({
       key: "ClipSearch",
       id: `clip-search-${query}-${start}-${limit}-${JSON.stringify(this.searchOptions.tracks || {})}`,
-      ttl: 30,
+      ttlSeconds: 30,
       Load: async () => {
         const {contents} = (await this.rootStore.mediaStore.QueryAIAPI({
           server: "ai-04",
