@@ -5,8 +5,9 @@ import React, {useEffect, useRef, useState} from "react";
 import {observer} from "mobx-react";
 import {mediaPropertyStore, rootStore} from "@/stores";
 import {
-  MediaItemImageUrl, MediaItemLivePreviewImageUrl,
-  MediaItemScheduleInfo, MediaPropertyLink
+  MediaItemImageUrl,
+  MediaItemScheduleInfo,
+  MediaPropertyLink
 } from "@/utils/MediaPropertyUtils";
 import {Button, Description, ExpandableDescription, LoaderImage, Modal} from "@/components/properties/Common";
 import {useRouteMatch} from "react-router-dom";
@@ -1141,7 +1142,6 @@ const MediaCard = observer(({
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const display = sectionItem?.display || mediaItem;
   const imageContainerRef = useRef();
-  const [livePreviewUrl, setLivePreviewUrl] = useState(undefined);
 
   if(size === "carousel-mixed" && format !== "vertical") {
     size = "mixed";
@@ -1152,31 +1152,6 @@ const MediaCard = observer(({
 
     setImageDimensions(imageContainerRef.current.getBoundingClientRect());
   }, [imageContainerRef, mediaPropertyStore.rootStore.pageWidth, mediaPropertyStore.rootStore.pageHeight]);
-
-  // Live Preview URL
-  useEffect(() => {
-    const UpdateLivePreviewURL = async () => {
-      const url = await MediaItemLivePreviewImageUrl({mediaItem:  mediaItem || sectionItem?.mediaItem});
-
-      if(url) {
-        // Pre-fetch / verify preview image
-        const image = new Image();
-        image.src = url;
-        image.onload = () => {
-          setLivePreviewUrl(url);
-        };
-      } else {
-        setLivePreviewUrl(undefined);
-      }
-    };
-
-    UpdateLivePreviewURL();
-    const previewUpdateInterval = setInterval(() => {
-      UpdateLivePreviewURL();
-    }, 60000 + Math.random() * 5000);
-
-    return () => clearInterval(previewUpdateInterval);
-  }, []);
 
   const permissions = (sectionItem || mediaItem)?.resolvedPermissions || {};
   if(permissions.hide) {
@@ -1286,7 +1261,6 @@ const MediaCard = observer(({
     price,
     imageUrl,
     imageHash,
-    livePreviewUrl,
     textDisplay,
     textJustification,
     linkPath,

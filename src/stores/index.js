@@ -776,7 +776,7 @@ class RootStore {
     return openIdClient.buildAuthorizationUrl(config, params);
   });
 
-  AuthenticateOpenId = flow(function * ({refreshToken, nonce, installId, origin, userData}={}) {
+  AuthenticateOpenId = flow(function * ({openIdRefreshToken, nonce, installId, origin, userData}={}) {
     try {
       console.time("OpenId Authentication");
 
@@ -784,10 +784,10 @@ class RootStore {
 
       let tokens;
 
-      if(refreshToken) {
+      if(openIdRefreshToken) {
         tokens = yield openIdClient.refreshTokenGrant(
           config,
-          refreshToken,
+          openIdRefreshToken,
           {
             scope: "openid name firstname lastname email",
           }
@@ -821,7 +821,7 @@ class RootStore {
 
       yield this.Authenticate({
         idToken: tokens.id_token,
-        refreshToken: tokens.refresh_token,
+        openIdRefreshToken: tokens.refresh_token,
         provider: "openId",
         providerDomain: this.openIdProviderDomain,
         nonce,
@@ -912,6 +912,8 @@ class RootStore {
         });
 
         this.ClearLoginParams();
+
+        return true;
       }
     } catch(error) {
       if(error?.message?.toLowerCase() !== "login required") {
@@ -982,6 +984,7 @@ class RootStore {
     clientAuthToken,
     clientSigningToken,
     refreshToken,
+    openIdRefreshToken,
     provider="external",
     providerDomain,
     externalWallet,
@@ -1058,6 +1061,7 @@ class RootStore {
         clientAuthToken,
         clientSigningToken,
         refreshToken,
+        openIdRefreshToken,
         provider,
         providerDomain,
         nonce,
@@ -1113,6 +1117,8 @@ class RootStore {
         } else if(!(await this.walletClient.TokenStatus())) {
           this.SignOut({message: this.l10n.login.errors.forced_logout});
         }
+
+        this.rootStore.CheckAuthSession();
       };
 
       if(!this.useLocalAuth) {
@@ -2418,11 +2424,28 @@ class RootStore {
       const tokenInfo = this.GetLocalStorage(this.AuthStorageKey());
 
       if(tokenInfo) {
-        let { clientAuthToken, clientSigningToken, refreshToken, provider, providerDomain, expiresAt } = JSON.parse(Utils.FromB64(tokenInfo));
+        let {
+          clientAuthToken,
+          clientSigningToken,
+          refreshToken,
+          openIdRefreshToken,
+          provider,
+          providerDomain,
+          expiresAt
+        } = JSON.parse(Utils.FromB64(tokenInfo));
 
         const { address } = JSON.parse(Utils.FromB58(clientAuthToken));
 
-        return { clientAuthToken, clientSigningToken, refreshToken, provider, providerDomain, expiresAt, address };
+        return {
+          clientAuthToken,
+          clientSigningToken,
+          refreshToken,
+          openIdRefreshToken,
+          provider,
+          providerDomain,
+          expiresAt,
+          address
+        };
       }
     } catch(error) {
       this.Log("Failed to retrieve auth info", true);
@@ -2438,7 +2461,7 @@ class RootStore {
       anonymous: true,
       ttl: 20,
       Load: async () => {
-        let {provider, expiresAt, refreshToken} = this.AuthInfo() || {};
+        let {provider, expiresAt, openIdRefreshToken, nonce, installId} = this.AuthInfo() || {};
 
         if(!provider || expiresAt - Date.now() > expirationBuffer) {
           return;
@@ -2448,7 +2471,7 @@ class RootStore {
         if(provider === "ory" && await this.AuthenticateOry()) {
           // Reauthentication from ory session successful
           return;
-        } else if(provider === "openId" && refreshToken && await this.AuthenticateOpenId({refreshToken})) {
+        } else if(provider === "openId" && openIdRefreshToken && await this.AuthenticateOpenId({openIdRefreshToken, nonce, installId})) {
           return;
         }
 
@@ -2551,13 +2574,14 @@ class RootStore {
     });
   });
 
-  SetAuthInfo({clientAuthToken, clientSigningToken, refreshToken, provider="external", providerDomain, nonce, installId, save=true}) {
+  SetAuthInfo({clientAuthToken, clientSigningToken, refreshToken, openIdRefreshToken, provider="external", providerDomain, nonce, installId, save=true}) {
     let { address, expiresAt } = JSON.parse(Utils.FromB58(clientAuthToken));
 
     const authInfo = {
       clientSigningToken,
       clientAuthToken,
       refreshToken,
+      openIdRefreshToken,
       provider,
       providerDomain,
       expiresAt,
