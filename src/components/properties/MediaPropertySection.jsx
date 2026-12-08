@@ -1190,6 +1190,7 @@ export const MediaPropertySection = observer(({sectionId, mediaListId, isMediaPa
         {
           !section.filters?.primary_filter || !section.filters?.show_primary_filter_in_page_view ? null :
             <Filters
+              useAlternateIconFormat={section.filters?.show_alternate_icon_filter_in_page_view}
               filterSettings={section.filters}
               activeFilters={activeFilters}
               primaryOnly={!section.filters?.show_secondary_filter_in_page_view}

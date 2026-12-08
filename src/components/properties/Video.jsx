@@ -65,7 +65,11 @@ const Video = forwardRef(function VideoComponent({
     if(!versionHash && !objectId) { return; }
 
     mediaPropertyStore.client.LatestVersionHash({versionHash, objectId})
-      .then(setContentHash);
+      .then(setContentHash)
+      .catch(error => {
+        rootStore.Log(error, true);
+        errorCallback?.(error);
+      });
   }, [objectId, versionHash, link, reloadKey]);
 
   useEffect(() => {

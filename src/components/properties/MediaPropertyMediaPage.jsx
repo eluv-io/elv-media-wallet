@@ -11,6 +11,7 @@ import {
   MediaItemImageUrl,
   MediaItemMediaUrl,
   MediaItemScheduleInfo,
+  MediaPropertyBasePath,
   MediaPropertyLink
 } from "@/utils/MediaPropertyUtils";
 import {Button, Carousel, Description, ExpandableDescription, LoaderImage} from "@/components/properties/Common";
@@ -32,6 +33,7 @@ import AIDescriptionIcon from "@/assets/icons/ai-description.svg?raw";
 import ExitFullscreenIcon from "@/assets/icons/minimize.svg";
 
 import XIcon from "@/assets/icons/x.svg";
+import UrlJoin from "url-join";
 
 const S = (...classes) => classes.map(c => StyledCardStyles[c] || MediaStyles[c] || "").join(" ");
 
@@ -276,6 +278,18 @@ const MediaVideo = observer(({
   }
 
   if(error) {
+    const routeMediaItem = mediaPropertyStore.MediaPropertyMediaItem({...match.params});
+    const redirectPage = mediaProperty.metadata?.permissions?.playout_unauthorized_alternate_page_id;
+
+    if([401, 403].includes(error?.status) && routeMediaItem.id === mediaItem.id && redirectPage) {
+      // If this is the primary item for this page and a redirect is set and the error is due to permissions, redirect
+      return (
+        <Redirect
+          to={UrlJoin(MediaPropertyBasePath(match.params, {includePage: false}), redirectPage)}
+        />
+      );
+    }
+
     return (
       <div onClick={onClick} className={[S("media__error", multiviewing ? "media__error--multiview" : ""), className].join(" ")} {...containerProps}>
         <ImageIcon icon={MediaErrorIcon} className={S("media__error-icon")} />
@@ -370,7 +384,7 @@ const MediaVideo = observer(({
           setLoadKey(loadKey + 1);
         } else {
           mediaPropertyStore.Log(error, true);
-          setError("Something went wrong");
+          setError(error);
         }
       }}
       className={[S("media", "media__video"), className].join(" ")}

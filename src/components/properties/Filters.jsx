@@ -18,6 +18,7 @@ const AttributeFilterOption = observer(({
   dependentAttribute,
   level="primary",
   variant="text",
+  useAlternateIconFormat=false,
   activeFilters,
   SetActiveFilters,
 }) => {
@@ -93,6 +94,29 @@ const AttributeFilterOption = observer(({
         </div>
       </button>
     );
+  } else if(useAlternateIconFormat) {
+    return (
+      <button
+        onClick={Select}
+        className={S("attribute-filter__option", "attribute-filter__option--image-alternate", selected ? "attribute-filter__option--active" : "",)}
+      >
+        <LoaderImage
+          hideLoader
+          src={image?.url}
+          hash={imageHash}
+          loaderAspectRatio={1}
+          preferHashRatio
+          alt={value || "All"}
+          title={value || "All"}
+          lazy={false}
+          width={300}
+          className={S("attribute-filter__option-icon")}
+        />
+        <div>
+          {value || "All"}
+        </div>
+      </button>
+    );
   }
 
   // Image
@@ -161,6 +185,7 @@ export const AttributeFilter = observer(({
   centered=false,
   activeFilters,
   SetActiveFilters,
+  useAlternateIconFormat,
   className="",
   swiperOptions = {}
 }) => {
@@ -208,6 +233,7 @@ export const AttributeFilter = observer(({
             dependentAttribute={dependentAttribute}
             variant={variant}
             level={level}
+            useAlternateIconFormat={useAlternateIconFormat}
             activeFilters={activeFilters}
             SetActiveFilters={SetActiveFilters}
           />
@@ -279,6 +305,7 @@ const Filters = observer(({
   initialPrimaryFilter="",
   initialSecondaryFilter="",
   primaryOnly,
+  useAlternateIconFormat,
   SetActiveFilters,
   centered=false,
   onChange,
@@ -372,6 +399,7 @@ const Filters = observer(({
     <>
       <AttributeFilter
         {...primaryFilterOptions}
+        useAlternateIconFormat={useAlternateIconFormat}
         centered={centered}
         level="primary"
         activeFilters={activeFilters}
@@ -383,6 +411,7 @@ const Filters = observer(({
         primaryOnly ? null :
           <AttributeFilter
             {...secondaryFilterOptions}
+            useAlternateIconFormat={useAlternateIconFormat}
             centered={centered}
             key={`secondary-filter-${secondaryFilterOptions?.attributeKey}`}
             level="secondary"

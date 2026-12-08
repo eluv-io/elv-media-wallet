@@ -1591,7 +1591,7 @@ class MediaPropertyStore {
       hoverCardDisplay: {
         display: hoverCardDisplay,
         aspectRatio: hoverCardAspectRatio,
-        showDetailsModal: property.show_details_modal
+        showDetailsModal: property?.show_details_modal
       }
     };
   }

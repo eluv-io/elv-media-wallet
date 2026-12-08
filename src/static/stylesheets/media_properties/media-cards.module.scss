@@ -607,6 +607,37 @@
         text-shadow: 1px 0 0 var(--property-text-faded);
       }
     }
+
+    &--image-alternate {
+      align-items: center;
+      background-color: var(--property-background-tertiary);
+      border: 1px solid var(--property-border-color-secondary);
+      border-radius: 5px;
+      color: white;
+      display: flex;
+      font-size: 14px;
+      font-weight: 600;
+      gap: 10px;
+      justify-content: center;
+      min-width: 120px;
+      padding: 4px 25px;
+      transition: all 0.25s ease;
+      white-space: nowrap;
+      width: max-content;
+
+      &:hover,
+      &:focus-visible,
+      &.attribute-filter__option--active {
+        border: 1px solid white;
+        transform: scale(1.08);
+      }
+    }
+  }
+
+  &__option-icon {
+    height: 20px;
+    object-fit: contain;
+    width: 20px;
   }
 
   &__option-image-container {
