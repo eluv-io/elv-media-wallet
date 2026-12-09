@@ -14,23 +14,26 @@ import {
   MediaPropertyBasePath,
   MediaPropertyLink
 } from "@/utils/MediaPropertyUtils";
-import {Button, Carousel, Description, ExpandableDescription, LoaderImage} from "@/components/properties/Common";
+import {Carousel, Description, ExpandableDescription, LoaderImage} from "@/components/properties/Common";
 import Video from "./Video";
 import {LinkTargetHash, SetImageUrlDimensions} from "@/utils/Utils";
 import {EluvioPlayerParameters} from "@eluvio/elv-player-js/lib/index";
 
 import {MediaPropertyPageContent} from "@/components/properties/MediaPropertyPage";
 import MediaSidebar, {MediaTagSidebar, MultiviewSelectionModal} from "@/components/properties/MediaSidebar";
-import {CopyableField, Linkish} from "@/components/common/UIComponents";
-import {ActionIcon, Menu} from "@mantine/core";
+import {Copy, CopyableField, Linkish} from "@/components/common/UIComponents";
+import {Loader, Menu, Popover, RingProgress, TextInput} from "@mantine/core";
 
 import MediaErrorIcon from "@/assets/icons/media-error-icon.svg";
 import MultiviewIcon from "@/assets/icons/media/multiview.svg";
 import DownloadIcon from "@/assets/icons/download.svg";
 import PlayIcon from "@/assets/icons/media/play.svg";
+import ClipIcon from "@/assets/icons/media/clip.svg";
 import VerticalIcon from "@/assets/icons/media/vertical.svg";
 import AIDescriptionIcon from "@/assets/icons/ai-description.svg?raw";
 import ExitFullscreenIcon from "@/assets/icons/minimize.svg";
+import ShareArrow from "@/assets/icons/share-arrow.svg";
+import CopyIcon from "@/assets/icons/copy.svg";
 
 import XIcon from "@/assets/icons/x.svg";
 import UrlJoin from "url-join";
@@ -164,10 +167,14 @@ const MediaVideo = observer(({
   className="",
   containerProps
 }) => {
+  const match = useRouteMatch();
+
   let primaryMediaItem = mediaItem?.type !== "additional-view" ? mediaItem :
     mediaPropertyStore.MediaPropertyMediaItem({mediaItemSlugOrId: mediaItem.media_item_id});
 
-  const match = useRouteMatch();
+  const routeMediaItem = mediaPropertyStore.MediaPropertyMediaItem({...match.params});
+  const isPageMediaItem = routeMediaItem?.id === mediaItem.id;
+
   const mediaProperty = mediaPropertyStore.MediaProperty(match.params);
   const [scheduleInfo, setScheduleInfo] = useState(MediaItemScheduleInfo(primaryMediaItem));
   const [error, setError] = useState();
@@ -282,10 +289,9 @@ const MediaVideo = observer(({
   }
 
   if(error) {
-    const routeMediaItem = mediaPropertyStore.MediaPropertyMediaItem({...match.params});
     const redirectPage = mediaProperty.metadata?.permissions?.playout_unauthorized_alternate_page_id;
 
-    if([401, 403].includes(error?.status) && routeMediaItem.id === mediaItem.id && redirectPage) {
+    if([401, 403].includes(error?.status) && isPageMediaItem && redirectPage) {
       // If this is the primary item for this page and a redirect is set and the error is due to permissions, redirect
       return (
         <Redirect
@@ -836,112 +842,6 @@ const SectionNavButtons = observer(() => {
   );
 });
 
-const DownloadButton = observer(({mediaItem, title}) => {
-  const [showMenu, setShowMenu] = useState(false);
-  const [status, setStatus] = useState(undefined);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if(status?.status === "completed") {
-      setTimeout(() => setStatus(undefined), 1000);
-    }
-  }, [status]);
-
-  let button;
-  if(rootStore.pageWidth > 850) {
-    button = (
-      <Button
-        title="Download"
-        loading={loading && !status}
-        onClick={() => setShowMenu(!showMenu)}
-        disabled={!!status}
-        rightIcon={status ? undefined : DownloadIcon}
-        variant="outline"
-        className={S("download-menu__button", showMenu ? "download-menu__button--active" : "")}
-      >
-        {
-          !status ? "DOWNLOAD" :
-            `PREPARING: ${(status?.progress || 0).toFixed(0)}%`
-        }
-      </Button>
-    );
-  } else {
-    button = (
-      <ActionIcon
-        title="Download"
-        onClick={() => setShowMenu(!showMenu)}
-        disabled={!!status}
-        loading={loading}
-        variant="outline"
-        color="var(--property-border-color-secondary)"
-        p={5}
-        size={30}
-        className={S("icon-button")}
-      >
-        <ImageIcon icon={DownloadIcon} />
-      </ActionIcon>
-    );
-  }
-
-  return (
-    <Menu
-      opened={showMenu}
-      onChange={setShowMenu}
-      position="bottom-end"
-      offset={5}
-      classNames={{
-        dropdown: S("download-menu"),
-        item: S("download-menu__item"),
-      }}
-    >
-      <Menu.Target>
-        <div>
-          {button}
-        </div>
-      </Menu.Target>
-      <Menu.Dropdown>
-        {
-          [...(mediaItem.media_link_info.representations || [])]
-            .sort((a, b) => a.bitrate < b.bitrate ? 1 : -1)
-            // If multiple reps of the same resolution, hide all but highest bitrate
-            .filter((item, i, a) => a.findIndex(other => other.resolution === item.resolution) === i)
-            .map(rep =>
-              <Menu.Item
-                key={`rep-${rep.string}`}
-                onClick={async () => {
-                  setLoading(true);
-                  try {
-                    await mediaPropertyStore.StartDownloadJob({
-                      mediaItem,
-                      filename: `${title} (${rep.resolution})`,
-                      representation: rep.key,
-                      SetStatus: setStatus
-                    });
-                  } catch(error) {
-                    setStatus(undefined);
-                    rootStore.Log(error, true);
-                  } finally {
-                    setLoading(false);
-                  }
-
-                  setShowMenu(false);
-                }}
-               rightSection={
-                 <ImageIcon
-                   icon={DownloadIcon}
-                   style={{height: 22, width: 22, marginLeft: 10}}
-                 />
-               }
-              >
-                { rep.resolution }
-              </Menu.Item>
-            )
-        }
-      </Menu.Dropdown>
-    </Menu>
-  );
-});
-
 const Media = observer(({
   mediaItem,
   showVertical,
@@ -1017,6 +917,319 @@ const Media = observer(({
   }
 });
 
+const CopyMenuButton = observer(({title, objectId, mediaItem}) => {
+  const [showMenu, setShowMenu] = useState(false);
+  const [clipStart, setClipStart] = useState({input: "", seconds: 0});
+  const [clipEnd, setClipEnd] = useState({input: "", seconds: 0});
+  const [embedUrl, setEmbedUrl] = useState(false);
+
+  useEffect(() => {
+    setEmbedUrl(undefined);
+    mediaStore.CreateEmbedUrl({
+      title,
+      mediaItem,
+      clipStart: clipStart.seconds,
+      clipEnd: clipEnd.seconds,
+      vertical: mediaStore.showVertical,
+      shorten: true
+    })
+      .then(setEmbedUrl);
+  }, [mediaStore.showVertical, objectId, mediaItem?.id, clipStart.seconds, clipEnd.seconds]);
+
+  if(
+    !rootStore.loggedIn ||
+    !(
+      mediaItem.allow_copy_embed_url ||
+      mediaItem.allow_copy_playout_urls
+    ) ||
+    !mediaStore.availablePlayers[objectId]
+  ) {
+    return null;
+  }
+
+  const clippable = !mediaItem.live_video && mediaItem.media_link_info.type !== "composition";
+
+  const ParseClipPoints = () => {
+    const duration = mediaStore.players[objectId]?.controls.GetDuration();
+
+    const ParsePart = value => {
+      let parsed = parseInt(value || 0);
+      return isNaN(parsed) ? 0 : Math.min(parsed, 59);
+    };
+
+    const Parse = value => {
+      const parts = value.split(":").reverse();
+
+      let seconds = ParsePart(parts[0]);
+      let minutes = ParsePart(parts[1]);
+      let hours = ParsePart(parts[2]);
+
+      const totalSeconds = Math.floor(Math.min(seconds + (minutes * 60) + (hours * 60 * 60), duration));
+
+      if(totalSeconds === 0) {
+        return { seconds: 0, input: "" };
+      }
+
+      let remainder = totalSeconds;
+      hours = Math.floor(totalSeconds / 3600);
+      remainder -= hours * 3600;
+      minutes = Math.floor(remainder / 60);
+      seconds = remainder - (minutes * 60);
+
+      return {
+        seconds: totalSeconds,
+        input: `${hours.toString().padStart(2, "0")}:${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`
+      };
+    };
+
+    setClipStart(Parse(clipStart.input));
+    setClipEnd(Parse(clipEnd.input));
+  };
+
+  let playoutUrl = mediaStore.players[objectId]?.playoutUrl || "";
+  if(playoutUrl && (clipStart.seconds || clipEnd.seconds)) {
+    const start = (mediaItem.media_link_info.clip_start_time || 0) + (clipStart.seconds || 0);
+    const end = clipEnd ?
+      (mediaItem.media_link_info.clip_end_time || 0) + (clipEnd.seconds || 0) :
+      (mediaItem.media_link_info.clip_end_time || 999999);
+
+    playoutUrl = new URL(playoutUrl);
+    playoutUrl.searchParams.set("clip_start", start);
+    playoutUrl.searchParams.set("clip_end", end);
+    playoutUrl = playoutUrl.toString();
+  }
+
+  return (
+    <Popover
+      opened={showMenu}
+      onChange={setShowMenu}
+      position="bottom-end"
+      offset={5}
+      classNames={{
+        dropdown: S("share")
+      }}
+    >
+      <Popover.Target>
+        <button
+          title="Share"
+          onClick={() => setShowMenu(!showMenu)}
+          className={S("media-info__action", showMenu ? "media-info__action--active" : "")}
+        >
+          <ImageIcon icon={ShareArrow}/>
+        </button>
+      </Popover.Target>
+      <Popover.Dropdown>
+        <h2 className={S("share__title")}>Share</h2>
+        <TextInput
+          label="Streaming URL"
+          value={embedUrl}
+          mb="md"
+          readOnly
+          className={S("share__copyable-input")}
+          rightSectionWidth={rootStore.pageWidth > 850 ? 90 : 50}
+          rightSection={
+            <button
+              title="Copy"
+              onClick={() => Copy(embedUrl)}
+              className={S("media-info__action", "media-info__action--with-text", "share__copy-button")}
+            >
+              <ImageIcon icon={CopyIcon} />
+              <span>Copy</span>
+            </button>
+          }
+        />
+        <TextInput
+          label="Playout URL"
+          value={playoutUrl}
+          readOnly
+          className={S("share__copyable-input")}
+          rightSectionWidth={rootStore.pageWidth > 850 ? 90 : 50}
+          rightSection={
+            <button
+              title="Copy"
+              onClick={() => Copy(playoutUrl)}
+              className={S("media-info__action", "media-info__action--with-text", "share__copy-button")}
+            >
+              <ImageIcon icon={CopyIcon} />
+              <span>Copy</span>
+            </button>
+          }
+        />
+        {
+          !clippable ? null :
+            <div className={S("share__clip")}>
+              <TextInput
+                size="sm"
+                label="Start From"
+                placeholder="00:00:00"
+                w="100%"
+                value={clipStart.input}
+                onBlur={() => ParseClipPoints()}
+                onChange={event => setClipStart({...clipStart, input: event.target.value})}
+              />
+              <TextInput
+                size="sm"
+                label="End At"
+                placeholder="00:00:00"
+                w="100%"
+                value={clipEnd.input}
+                onBlur={() => ParseClipPoints()}
+                onChange={event => setClipEnd({...clipStart, input: event.target.value})}
+              />
+            </div>
+        }
+      </Popover.Dropdown>
+    </Popover>
+  );
+});
+
+const DownloadButton = observer(({mediaItem, title}) => {
+  const [showMenu, setShowMenu] = useState(false);
+  const [status, setStatus] = useState();
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if(status?.status === "completed") {
+      setTimeout(() => setStatus(undefined), 1000);
+    }
+  }, [status]);
+
+  if(
+    !rootStore.loggedIn ||
+    mediaItem.live_video ||
+    !mediaItem.allow_download ||
+    !mediaItem.media_link_info?.downloadable
+  ) {
+    return null;
+  }
+
+  return (
+    <Menu
+      opened={showMenu}
+      onChange={setShowMenu}
+      position="bottom-end"
+      offset={5}
+    >
+      <Menu.Target>
+        <button
+          title="Download"
+          className={S("media-info__action", showMenu ? "media-info__action--active" : "")}
+        >
+          {
+            loading ?
+              <Loader size={19} color="white" /> :
+              typeof status?.progress !== "undefined" ?
+                <RingProgress
+                  size={19}
+                  p={0}
+                  thickness={2}
+                  sections={[{value: status?.progress, color: "white"}]}
+                /> :
+                <ImageIcon icon={DownloadIcon}/>
+          }
+        </button>
+      </Menu.Target>
+      <Menu.Dropdown>
+        {
+          [...(mediaItem.media_link_info.representations || [])]
+            .sort((a, b) => a.bitrate < b.bitrate ? 1 : -1)
+            // If multiple reps of the same resolution, hide all but highest bitrate
+            .filter((item, i, a) => a.findIndex(other => other.resolution === item.resolution) === i)
+            .map(rep =>
+              <Menu.Item
+                key={`rep-${rep.string}`}
+                onClick={async () => {
+                  setLoading(true);
+                  try {
+                    await mediaPropertyStore.StartDownloadJob({
+                      mediaItem,
+                      filename: `${title} (${rep.resolution})`,
+                      representation: rep.key,
+                      SetStatus: setStatus
+                    });
+                  } catch(error) {
+                    setStatus(undefined);
+                    rootStore.Log(error, true);
+                  } finally {
+                    setLoading(false);
+                  }
+
+                  setShowMenu(false);
+                }}
+              >
+                { rep.resolution }
+              </Menu.Item>
+            )
+        }
+      </Menu.Dropdown>
+    </Menu>
+  );
+});
+
+const MediaActions = observer(({objectId, display, mediaItem}) => {
+  let actions = [];
+
+  if(mediaStore.mediaTags?.hasTags) {
+    actions.push({
+      icon: AIDescriptionIcon,
+      title: "In This Video",
+      text: "In This Video",
+      active: mediaStore.showTagSidebar,
+      onClick: () => mediaStore.SetShowTagSidebar(!mediaStore.showTagSidebar)
+    });
+  }
+
+  if(mediaItem.show_vertical_video === "toggle") {
+    actions.push({
+      icon: VerticalIcon,
+      title: mediaStore.showVertical ? "Show Original Video" : "Show Vertical Video",
+      active: mediaStore.showVertical,
+      onClick: () => mediaStore.SetShowVertical(!mediaStore.showVertical)
+    });
+  }
+
+  if(mediaItem.isSearchResult) {
+    actions.push({
+      icon: mediaStore.playFullVideo ? ClipIcon : PlayIcon,
+      active: mediaStore.playFullVideo,
+      title: mediaStore.playFullVideo ? "Play Clip" : "Play Full Length",
+      onClick: () => mediaStore.SetPlayFullVideo(!mediaStore.playFullVideo)
+    });
+  }
+
+  if(mediaStore.sidebarContent?.anyMultiview && rootStore.pageWidth < 850) {
+    actions.push({
+      icon: MultiviewIcon,
+      title: "Configure Multiview",
+      active: mediaStore.showMultiviewSelectionModal,
+      onClick: () => mediaStore.SetShowMultiviewSelectionModal(!mediaStore.showMultiviewSelectionModal)
+    });
+  }
+
+  return (
+    <div className={S("media-info__actions")}>
+      {
+        actions.map(({icon, active, title, text, onClick}, index) =>
+          <button
+            key={`action-${index}`}
+            title={title}
+            onClick={onClick}
+            className={S("media-info__action", text ? "media-info__action--with-text" : "", active ? "media-info__action--active" : "")}
+          >
+            <ImageIcon icon={icon} />
+            {
+              !text ? null :
+                <span>{text}</span>
+            }
+          </button>
+        )
+      }
+      <DownloadButton title={display.title} mediaItem={mediaItem}/>
+      <CopyMenuButton title={display.title} objectId={objectId} mediaItem={mediaItem} />
+    </div>
+  );
+});
+
 let updateTimeout;
 const MediaPropertyMediaPage = observer(() => {
   const [updateIndex, setUpdateIndex] = useState(0);
@@ -1036,7 +1249,9 @@ const MediaPropertyMediaPage = observer(() => {
   const mediaId = mediaHash && rootStore.client.utils.DecodeVersionHash(mediaHash)?.objectId;
 
   useEffect(() => {
-    if(!mediaItem) { return; }
+    if(!mediaItem) {
+      return;
+    }
 
     mediaStore.Reset();
     mediaStore.SetDisplayedContent([{type: "media-item", id: primaryMediaItem?.id}]);
@@ -1058,7 +1273,9 @@ const MediaPropertyMediaPage = observer(() => {
   useEffect(() => {
     clearTimeout(updateTimeout);
 
-    if(!mediaStore.sidebarContent.nextLiveAt) { return; }
+    if(!mediaStore.sidebarContent.nextLiveAt) {
+      return;
+    }
 
     const next = Math.max(
       // Set min to prevent excessive reloading
@@ -1078,7 +1295,9 @@ const MediaPropertyMediaPage = observer(() => {
   }, [mediaStore.sidebarContent]);
 
   useEffect(() => {
-    if(!mediaHash) { return; }
+    if(!mediaHash) {
+      return;
+    }
 
     const compositionKey = mediaItem.media_link_info?.composition_key;
     if(compositionKey) {
@@ -1097,7 +1316,7 @@ const MediaPropertyMediaPage = observer(() => {
   }, [mediaHash, mediaStore.availablePlayers[mediaId], mediaStore.playFullVideo]);
 
   if(!mediaItem) {
-    return <Redirect to={rootStore.backPath} />;
+    return <Redirect to={rootStore.backPath}/>;
   }
 
   const display = mediaItem.override_settings_when_viewed ? mediaItem.viewed_settings : mediaItem;
@@ -1119,12 +1338,18 @@ const MediaPropertyMediaPage = observer(() => {
 
   let content;
   if(!permissions.authorized) {
-    const {imageUrl} = MediaItemImageUrl({mediaItem, display: mediaItem, aspectRatio: rootStore.pageWidth > 800 ? "landscape" : "portrait", width: mediaPropertyStore.rootStore.fullscreenImageWidth});
+    const {imageUrl} = MediaItemImageUrl({
+      mediaItem,
+      display: mediaItem,
+      aspectRatio: rootStore.pageWidth > 800 ? "landscape" : "portrait",
+      width: mediaPropertyStore.rootStore.fullscreenImageWidth
+    });
     content = (
       <div className={S("media-page")}>
         <div className={S("media__error", "media__error--full")}>
-          <img src={imageUrl} alt={mediaItem?.thumbnail_alt_text || mediaItem?.title} className={S("media__error-image")} />
-          <div className={S("media__error-cover")} />
+          <img src={imageUrl} alt={mediaItem?.thumbnail_alt_text || mediaItem?.title}
+               className={S("media__error-image")}/>
+          <div className={S("media__error-cover")}/>
           {
             permissions.purchaseGate ? null :
               <div className={S("media__error-message")}>
@@ -1144,164 +1369,61 @@ const MediaPropertyMediaPage = observer(() => {
       mediaPropertyStore.client.utils.DecodeVersionHash(LinkTargetHash(mediaItem.media_link["/"]))?.objectId;
 
     const textContent = (
-      !(hasText || !hasDescription) ? null :
-        <div key={`media-info-${mediaItem.id}`} className={S("media-info")}>
-          {
-            !hasText ? null :
-              <div className={S("media-text")}>
-                <h1 className={[S("media-text__title"), "_title"].join(" ")}>
-                  <div className={S("media-text__title--left")}>
-                    {
-                      icons.length === 0 ? null :
-                        <div className={S("media-text__icons")}>
-                          {icons.map(({icon, alt_text}, index) =>
-                            <img
-                              key={`icon-${index}`}
-                              src={icon.url}
-                              alt={alt_text}
-                              className={S("media-text__icon")}
-                            />
-                          )}
-                        </div>
-                    }
-                    {display.title}
+      <div key={`media-info-${mediaItem.id}`} className={S("media-info")}>
+        <div className={S("media-info__top")}>
+          <div className={S("media-info__text", "media-text")}>
+            <h1 className={[S("media-text__title"), "_title"].join(" ")}>
+              {
+                icons.length === 0 ? null :
+                  <div className={S("media-text__icons")}>
+                    {icons.map(({icon, alt_text}, index) =>
+                      <img
+                        key={`icon-${index}`}
+                        src={icon.url}
+                        alt={alt_text}
+                        className={S("media-text__icon")}
+                      />
+                    )}
                   </div>
-
-                  <div className={S("media-text__title--right")}>
-                    {
-                      mediaItem.show_vertical_video !== "toggle" ? null :
-                        rootStore.pageWidth < 850 ?
-                          <ActionIcon
-                            variant="filled"
-                            onClick={() => mediaStore.SetShowVertical(!mediaStore.showVertical)}
-                            title={mediaStore.showVertical ? "Show Full Aspect Ratio" : "Show Vertical Video"}
-                            p={5}
-                            color={
-                              mediaStore.showVertical ?
-                                "var(--property-border-color-secondary)" :
-                                "var(--property-border-color)"
-                            }
-                            size={30}
-                            className={S("icon-button", "icon-button--dark")}
-                          >
-                            <ImageIcon icon={VerticalIcon} />
-                          </ActionIcon> :
-                          <Button
-                            title={mediaStore.showVertical ? "Show Full Aspect Ratio" : "Show Vertical Video"}
-                            onClick={() => mediaStore.SetShowVertical(!mediaStore.showVertical)}
-                            rightIcon={VerticalIcon}
-                            variant="outline"
-                            className={S("download-menu__button", mediaStore.showVertical ? "download-menu__button--active" : "")}
-                          >
-                          </Button>
-                    }
-                    {
-                      !mediaItem.isSearchResult ? null :
-                        rootStore.pageWidth < 850 ?
-                          <ActionIcon
-                            variant="filled"
-                            onClick={() => mediaStore.SetPlayFullVideo(!mediaStore.playFullVideo)}
-                            title={mediaStore.playFullVideo ? "Play Clip" : "Play Full Length"}
-                            p={5}
-                            color={
-                              mediaStore.playFullVideo ?
-                                "var(--property-border-color-secondary)" :
-                                "var(--property-border-color)"
-                            }
-                            size={30}
-                            className={S("icon-button", "icon-button--dark")}
-                          >
-                            <ImageIcon icon={PlayIcon} />
-                          </ActionIcon> :
-                          <Button
-                            title={mediaStore.playFullVideo ? "Play Clip" : "Play Full Length"}
-                            onClick={() => mediaStore.SetPlayFullVideo(!mediaStore.playFullVideo)}
-                            rightIcon={PlayIcon}
-                            variant="outline"
-                            className={S("download-menu__button", mediaStore.playFullVideo ? "download-menu__button--active" : "")}
-                          >
-                            { mediaStore.playFullVideo ? "PLAY CLIP" : "PLAY FULL LENGTH"}
-                          </Button>
-                    }
-                    {
-                      !mediaStore.mediaTags?.hasTags ? null :
-                        rootStore.pageWidth < 850 ?
-                          <ActionIcon
-                            variant="filled"
-                            onClick={() => mediaStore.SetShowTagSidebar(!mediaStore.showTagSidebar)}
-                            title="In This Video"
-                            p={5}
-                            color={
-                              mediaStore.showTagSidebar ?
-                                "var(--property-border-color-secondary)" :
-                                "var(--property-border-color)"
-                            }
-                            size={30}
-                            className={S("icon-button", "icon-button--dark")}
-                          >
-                            <ImageIcon icon={AIDescriptionIcon} />
-                          </ActionIcon> :
-                          <Button
-                            title="In This Video"
-                            onClick={() => mediaStore.SetShowTagSidebar(!mediaStore.showTagSidebar)}
-                            rightIcon={AIDescriptionIcon}
-                            variant="outline"
-                            className={S("download-menu__button", mediaStore.showTagSidebar ? "download-menu__button--active" : "")}
-                          >
-                            IN THIS VIDEO
-                          </Button>
-                    }
-                    {
-                      !rootStore.loggedIn || mediaItem.live_video || !mediaItem.allow_download || !mediaItem.media_link_info?.downloadable ? null :
-                        <DownloadButton title={display.title} mediaItem={mediaItem} />
-                    }
-                    {
-                      !mediaStore.sidebarContent?.anyMultiview || rootStore.pageWidth >= 850 ? null :
-                        <ActionIcon
-                          variant="filled"
-                          onClick={() => mediaStore.SetShowMultiviewSelectionModal(!mediaStore.showMultiviewSelectionModal)}
-                          title="Show Multiview Options"
-                          p={5}
-                          color="white"
-                          size={30}
-                          className={S("icon-button", "icon-button--light")}
-                        >
-                          <ImageIcon icon={MultiviewIcon} />
-                        </ActionIcon>
-                    }
-                  </div>
-                </h1>
-                {
-                  (display.headers || []).length === 0 ? null :
-                    <div className={S("media-text__headers")}>
-                      {display.headers?.join?.(HEADER_SEPARATOR)}
-                    </div>
-                }
-                {
-                  !display.subtitle ? null :
-                    <h2 className={S("media-text__subtitle")}>
-                      {display.subtitle}
-                    </h2>
-                }
-              </div>
-          }
-          {
-            !display.description && !display.description_rich_text ? null :
-              <div className={S("media-text__description-container")}>
-                <ExpandableDescription
-                  description={display.description}
-                  descriptionRichText={display.description_rich_text}
-                  className={S("media-text__description")}
-                />
-              </div>
-          }
-          {
-            EluvioConfiguration?.mode !== "staging" ? null :
-              <CopyableField value={objectId} className={S("media-text__subtitle")}>
-                {objectId}
-              </CopyableField>
-          }
+              }
+              {display.title}
+            </h1>
+            {
+              (display.headers || []).length === 0 ? null :
+                <div className={S("media-text__headers")}>
+                  {display.headers?.join?.(HEADER_SEPARATOR)}
+                </div>
+            }
+            {
+              !display.subtitle ? null :
+                <h2 className={S("media-text__subtitle")}>
+                  {display.subtitle}
+                </h2>
+            }
+          </div>
+          <MediaActions
+            display={display}
+            mediaItem={mediaItem}
+            objectId={objectId}
+          />
         </div>
+        {
+          !display.description && !display.description_rich_text ? null :
+            <div className={S("media-text__description-container")}>
+              <ExpandableDescription
+                description={display.description}
+                descriptionRichText={display.description_rich_text}
+                className={S("media-text__description")}
+              />
+            </div>
+        }
+        {
+          EluvioConfiguration?.mode !== "staging" ? null :
+            <CopyableField value={objectId} className={S("media-text__subtitle")}>
+              {objectId}
+            </CopyableField>
+        }
+      </div>
     );
 
     content = (

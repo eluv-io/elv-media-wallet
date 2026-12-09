@@ -1,5 +1,7 @@
 import {flow, makeAutoObservable} from "mobx";
 import UrlJoin from "url-join";
+import {LinkTargetHash} from "@/utils/Utils.js";
+import {rootStore} from "@/stores/index.js";
 
 class MediaStore {
   displayedContent = [];
@@ -338,6 +340,85 @@ class MediaStore {
     return !format ? response :
       yield this.client.utils.ResponseToFormat(format, response);
   });
+
+  CreateEmbedUrl = flow(function * ({
+    mediaItem,
+    title,
+    vertical,
+    clipStart,
+    clipEnd,
+    shorten=false
+  }) {
+    let objectId = this.client.utils.DecodeVersionHash(LinkTargetHash(mediaItem.media_link["/"]))?.objectId;
+
+    if(vertical) {
+      try {
+        // Check for special vertical link
+        const verticalLink = yield this.client.ContentObjectMetadata({
+          versionHash: yield this.client.LatestVersionHash({objectId}),
+          metadataSubtree: "public/asset_metadata/sources/vertical",
+          resolveLinks: false
+        });
+
+        if(verticalLink) {
+          const versionHash = LinkTargetHash(verticalLink);
+          objectId = rootStore.client.utils.DecodeVersionHash(versionHash).objectId;
+        }
+      } catch(error) {
+        console.error("Failed to fetch vertical link:");
+        console.error(error);
+      }
+    }
+
+    let options = {
+      autoplay: true,
+    };
+
+    if(mediaItem.offerings?.length > 0) {
+      options.offerings = mediaItem.offerings;
+    }
+
+    if(
+      !mediaItem.live_video &&
+      mediaItem.media_link_info.type !== "composition" &&
+      mediaItem.media_link_info.clip_start_time ||
+      mediaItem.media_link_info.clip_end_time ||
+      clipStart ||
+      clipEnd
+    ) {
+      options.clipStart = (mediaItem.media_link_info.clip_start_time || 0) + (clipStart || 0);
+      options.clipEnd = clipEnd ?
+        (mediaItem.media_link_info.clip_end_time || 0) + (clipEnd || 0) :
+        (mediaItem.media_link_info.clip_end_time || 999999);
+    }
+
+    let url = new URL(
+      yield this.client.EmbedUrl({
+        objectId,
+        options
+      })
+    );
+
+    if(mediaItem.media_link_info.type === "composition") {
+      url.searchParams.delete("off");
+      url.searchParams.set("ch", mediaItem.media_link_info?.composition_key);
+    }
+
+    url.searchParams.set("vc", "");
+
+    url.searchParams.set("ttl", this.client.utils.B64(title || mediaItem.title));
+
+    if(vertical) {
+      url.searchParams.set("v", "");
+    }
+
+    if(shorten) {
+      url = yield this.rootStore.CreateShortURL(url.toString());
+    }
+
+    return url.toString();
+  });
+
 }
 
 export default MediaStore;

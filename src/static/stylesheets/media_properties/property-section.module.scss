@@ -235,6 +235,10 @@
     font-weight: 500;
     gap: 10px;
     text-shadow: 1px 1px 1px black;
+
+    &:empty {
+      display: none;
+    }
   }
 
   &__title-icon {

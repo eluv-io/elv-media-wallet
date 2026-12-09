@@ -759,7 +759,7 @@
 
   &__items {
     margin-bottom: 75px;
-    max-height: calc(75 * var(--vh) - 250px);
+    max-height: calc(100 * var(--vh) - 250px);
     min-height: 100px;
     overflow-y: auto;
     padding: 10px 0 60px;
