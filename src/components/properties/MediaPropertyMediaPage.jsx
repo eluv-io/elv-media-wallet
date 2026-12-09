@@ -918,10 +918,15 @@ const Media = observer(({
 });
 
 const CopyMenuButton = observer(({title, objectId, mediaItem}) => {
+  const match = useRouteMatch();
   const [showMenu, setShowMenu] = useState(false);
   const [clipStart, setClipStart] = useState({input: "", seconds: 0});
   const [clipEnd, setClipEnd] = useState({input: "", seconds: 0});
   const [embedUrl, setEmbedUrl] = useState(false);
+
+  const mediaProperty = mediaPropertyStore.MediaProperty(match.params);
+  const customEmbedUrlDomain = mediaProperty?.metadata?.domain?.embed_url_custom_domain;
+  const customPlayoutUrlDomain = mediaProperty?.metadata?.domain?.playout_url_custom_domain;
 
   useEffect(() => {
     setEmbedUrl(undefined);
@@ -931,13 +936,23 @@ const CopyMenuButton = observer(({title, objectId, mediaItem}) => {
       clipStart: clipStart.seconds,
       clipEnd: clipEnd.seconds,
       vertical: mediaStore.showVertical,
-      shorten: true
+      shorten: !customEmbedUrlDomain
     })
-      .then(setEmbedUrl);
+      .then(url => {
+        try {
+          if(customEmbedUrlDomain) {
+            url = new URL(url);
+            url.hostname = new URL(customEmbedUrlDomain).hostname;
+          }
+        } catch(error) {
+          console.error(error);
+        }
+
+        setEmbedUrl(url.toString());
+      });
   }, [mediaStore.showVertical, objectId, mediaItem?.id, clipStart.seconds, clipEnd.seconds]);
 
   if(
-    !rootStore.loggedIn ||
     !(
       mediaItem.allow_copy_embed_url ||
       mediaItem.allow_copy_playout_urls
@@ -997,6 +1012,18 @@ const CopyMenuButton = observer(({title, objectId, mediaItem}) => {
     playoutUrl.searchParams.set("clip_start", start);
     playoutUrl.searchParams.set("clip_end", end);
     playoutUrl = playoutUrl.toString();
+  }
+
+  if(customPlayoutUrlDomain) {
+    try {
+      if(customPlayoutUrlDomain) {
+        playoutUrl = new URL(playoutUrl);
+        playoutUrl.hostname = new URL(customPlayoutUrlDomain).hostname;
+        playoutUrl = playoutUrl.toString();
+      }
+    } catch(error) {
+      console.error(error);
+    }
   }
 
   return (
@@ -1096,7 +1123,6 @@ const DownloadButton = observer(({mediaItem, title}) => {
   }, [status]);
 
   if(
-    !rootStore.loggedIn ||
     mediaItem.live_video ||
     !mediaItem.allow_download ||
     !mediaItem.media_link_info?.downloadable
