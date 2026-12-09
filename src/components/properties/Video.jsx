@@ -64,12 +64,33 @@ const Video = forwardRef(function VideoComponent({
 
     if(!versionHash && !objectId) { return; }
 
-    mediaPropertyStore.client.LatestVersionHash({versionHash, objectId})
-      .then(setContentHash)
-      .catch(error => {
-        rootStore.Log(error, true);
-        errorCallback?.(error);
-      });
+    (async () => {
+      if(showVertical) {
+        try {
+          // Check for special vertical link
+          const verticalLink = await rootStore.client.ContentObjectMetadata({
+            versionHash,
+            metadataSubtree: "public/asset_metadata/sources/vertical",
+            resolveLinks: false
+          });
+
+          if(verticalLink) {
+            versionHash = LinkTargetHash(verticalLink);
+            objectId = rootStore.client.utils.DecodeVersionHash(versionHash).objectId;
+          }
+        } catch(error) {
+          console.error("Failed to fetch vertical link:");
+          console.error(error);
+        }
+      }
+
+      mediaPropertyStore.client.LatestVersionHash({versionHash, objectId})
+        .then(setContentHash)
+        .catch(error => {
+          rootStore.Log(error, true);
+          errorCallback?.(error);
+        });
+    })();
   }, [objectId, versionHash, link, reloadKey]);
 
   useEffect(() => {

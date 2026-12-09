@@ -175,6 +175,10 @@ const MediaVideo = observer(({
   const icons = (display.icons || []).filter(({icon}) => !!icon?.url);
   const page = mediaPropertyStore.MediaPropertyPage(match.params);
 
+  useEffect(() => {
+    setError(undefined);
+  }, [showVertical]);
+
   let backgroundImage = page?.layout?.background_image?.url;
   let backgroundImageHash = page?.layout?.background_image_hash;
 
@@ -332,7 +336,7 @@ const MediaVideo = observer(({
 
   return (
     <Video
-      key={loadKey}
+      key={`${loadKey}-${showVertical}`}
       ignoreClipping={playFullVideo}
       ref={videoRef}
       link={mediaItem.media_link}
