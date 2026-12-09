@@ -1094,3 +1094,11 @@
     width: 100vw;
   }
 }
+
+.tooltip {
+  transition: all 0.25s ease;
+
+  &--hidden {
+    opacity: 0!important;
+  }
+}

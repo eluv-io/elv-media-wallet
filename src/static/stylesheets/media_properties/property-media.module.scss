@@ -1122,11 +1122,11 @@
     display: flex;
     font-size: 24px;
     font-weight: 600;
+    gap: 10px;
     justify-content: space-between;
     min-width: 200px;
     position: relative;
     white-space: pre-wrap;
-    gap: 10px;
   }
 
   &__icons {

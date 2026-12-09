@@ -1,12 +1,12 @@
 import CommonStyles from "@/assets/stylesheets/media_properties/common.module.scss";
 
-import React, {useEffect, useRef, useState} from "react";
+import React, {useEffect, useRef, useState, forwardRef} from "react";
 import {observer} from "mobx-react";
 import {mediaPropertyStore, rootStore} from "@/stores";
 import SanitizeHTML from "sanitize-html";
 import {SetImageUrlDimensions} from "@/utils/Utils";
 import {useHistory} from "react-router-dom";
-import {Modal as MantineModal, Progress} from "@mantine/core";
+import {Modal as MantineModal, Tooltip as MantineTooltip, Progress} from "@mantine/core";
 import {
   CreateMediaPropertyPurchaseParams, MediaPropertyBasePath, MediaPropertyLink,
   MediaPropertyPurchaseParams, PurchaseParamsToItems
@@ -1170,3 +1170,18 @@ export const DefaultProfileImage = ({name, email, address}={}) => {
 
   return profileImageUrls[name];
 };
+
+export const Tooltip = forwardRef(function Tooltip({hidden, children, ...tooltipProps}, ref) {
+  return (
+    <MantineTooltip
+      ref={ref}
+      {...tooltipProps}
+      position="bottom"
+      color="var(--property-background-tertiary"
+      label={hidden ? "" : tooltipProps.label}
+      className={S("tooltip", hidden ? "tooltip--hidden" : "")}
+    >
+      { children }
+    </MantineTooltip>
+  );
+});

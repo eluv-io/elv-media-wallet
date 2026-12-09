@@ -14,7 +14,7 @@ import {
   MediaPropertyBasePath,
   MediaPropertyLink
 } from "@/utils/MediaPropertyUtils";
-import {Carousel, Description, ExpandableDescription, LoaderImage} from "@/components/properties/Common";
+import {Carousel, Description, ExpandableDescription, LoaderImage, Tooltip} from "@/components/properties/Common";
 import Video from "./Video";
 import {LinkTargetHash, SetImageUrlDimensions} from "@/utils/Utils";
 import {EluvioPlayerParameters} from "@eluvio/elv-player-js/lib/index";
@@ -1010,13 +1010,14 @@ const CopyMenuButton = observer(({title, objectId, mediaItem}) => {
       }}
     >
       <Popover.Target>
-        <button
-          title="Share"
-          onClick={() => setShowMenu(!showMenu)}
-          className={S("media-info__action", showMenu ? "media-info__action--active" : "")}
-        >
-          <ImageIcon icon={ShareArrow}/>
-        </button>
+        <Tooltip label="Share" position="bottom" hidden={showMenu}>
+          <button
+            onClick={() => setShowMenu(!showMenu)}
+            className={S("media-info__action", showMenu ? "media-info__action--active" : "")}
+          >
+            <ImageIcon icon={ShareArrow}/>
+          </button>
+        </Tooltip>
       </Popover.Target>
       <Popover.Dropdown>
         <h2 className={S("share__title")}>Share</h2>
@@ -1111,23 +1112,22 @@ const DownloadButton = observer(({mediaItem, title}) => {
       offset={5}
     >
       <Menu.Target>
-        <button
-          title="Download"
-          className={S("media-info__action", showMenu ? "media-info__action--active" : "")}
-        >
-          {
-            loading ?
-              <Loader size={19} color="white" /> :
-              typeof status?.progress !== "undefined" ?
-                <RingProgress
-                  size={19}
-                  p={0}
-                  thickness={2}
-                  sections={[{value: status?.progress, color: "white"}]}
-                /> :
-                <ImageIcon icon={DownloadIcon}/>
-          }
-        </button>
+        <Tooltip position="bottom" label="Download" hidden={showMenu}>
+          <button className={S("media-info__action", showMenu ? "media-info__action--active" : "")}>
+            {
+              loading ?
+                <Loader size={19} color="white" /> :
+                typeof status?.progress !== "undefined" ?
+                  <RingProgress
+                    size={19}
+                    p={0}
+                    thickness={2}
+                    sections={[{value: status?.progress, color: "white"}]}
+                  /> :
+                  <ImageIcon icon={DownloadIcon}/>
+            }
+          </button>
+        </Tooltip>
       </Menu.Target>
       <Menu.Dropdown>
         {
@@ -1210,18 +1210,19 @@ const MediaActions = observer(({objectId, display, mediaItem}) => {
     <div className={S("media-info__actions")}>
       {
         actions.map(({icon, active, title, text, onClick}, index) =>
-          <button
-            key={`action-${index}`}
-            title={title}
-            onClick={onClick}
-            className={S("media-info__action", text ? "media-info__action--with-text" : "", active ? "media-info__action--active" : "")}
-          >
-            <ImageIcon icon={icon} />
-            {
-              !text ? null :
-                <span>{text}</span>
-            }
-          </button>
+          <Tooltip key={`action-${index}`} label={title} position="bottom">
+            <button
+              title={title}
+              onClick={onClick}
+              className={S("media-info__action", text ? "media-info__action--with-text" : "", active ? "media-info__action--active" : "")}
+            >
+              <ImageIcon icon={icon} />
+              {
+                !text ? null :
+                  <span>{text}</span>
+              }
+            </button>
+          </Tooltip>
         )
       }
       <DownloadButton title={display.title} mediaItem={mediaItem}/>
