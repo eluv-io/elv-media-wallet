@@ -358,6 +358,12 @@ const MediaVideo = observer(({
       mediaItemId={mediaItem.id}
       saveProgress={!mediaItem.isSearchResult}
       playoutParameters={playoutParameters}
+      callback={player => mediaPropertyStore.InitializeVideoAnalytics({
+        player,
+        mediaPropertySlugOrId: match.params.mediaPropertySlugOrId,
+        mediaItemId: mediaItem.id,
+        title: display.title
+      })}
       endCallback={() => {
         // Set content ended
         if(mediaStore.displayedContent.length === 1) {

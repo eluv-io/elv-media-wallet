@@ -690,6 +690,14 @@ class RootStore {
         this.SendLoginEmail({email, type: "request_email_verification"});
       }
 
+      this.mediaPropertyStore.AnalyticsEvent({
+        mediaPropertySlugOrId: this.currentPropertyId,
+        eventType: "login",
+        params: {
+          method: "ory"
+        }
+      });
+
       return true;
     } catch(error) {
       this.Log("Error logging in with Ory:", true);
@@ -834,6 +842,14 @@ class RootStore {
         }
       });
 
+      this.mediaPropertyStore.AnalyticsEvent({
+        mediaPropertySlugOrId: this.currentPropertyId,
+        eventType: "login",
+        params: {
+          method: "openId"
+        }
+      });
+
       this.ClearLoginParams();
 
       return true;
@@ -908,6 +924,14 @@ class RootStore {
             email: authInfo.email,
             verified: authInfo.email_verified,
             userData
+          }
+        });
+
+        this.mediaPropertyStore.AnalyticsEvent({
+          mediaPropertySlugOrId: this.currentPropertyId,
+          eventType: "login",
+          params: {
+            method: "auth0"
           }
         });
 

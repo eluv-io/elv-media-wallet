@@ -2494,8 +2494,16 @@ class MediaPropertyStore {
                 }
 
                 window.gtag = gtag;
+
+                let additionalParams = {};
+                if(this.rootStore.CurrentAddress()) {
+                  additionalParams.user_id = this.rootStore.CurrentAddress();
+                }
+
                 gtag("js", new Date());
-                gtag("config", entry.id);
+                gtag("config", entry.id, { send_page_view: false, ...additionalParams });
+
+                window.__gtagpv = () => window.gtag("config", entry.id, {page_path: window.location.pathname, ...additionalParams});
 
                 window.ac = {g: gtag};
 
@@ -2542,7 +2550,6 @@ class MediaPropertyStore {
                 }(window, document, "script",
                   "https://connect.facebook.net/en_US/fbevents.js");
                 fbq("init", entry.id);
-                fbq("track", "PageView");
 
                 break;
 
@@ -2585,6 +2592,129 @@ class MediaPropertyStore {
     });
   });
 
+  AnalyticsPageView() {
+    try {
+      this.Log(`Logging page view for ${window.location.pathname}`, "warn");
+      window.__gtagpv?.();
+      window.fbq?.("track", "PageView");
+    } catch(error) {
+      this.Log("Failed to send analytics page view", true);
+      this.Log(error, true);
+    }
+  }
+
+  InitializeVideoAnalytics({player, mediaPropertySlugOrId, mediaItemId, title}) {
+    if(!player) { return; }
+
+    const GetVideoParams = () => {
+      const time = player.controls.GetCurrentTime() || 0;
+      const duration = player.controls.GetDuration() || 1;
+
+      return {
+        video_current_time: time,
+        video_duration: duration,
+        video_percent: (time / duration) * 100,
+        video_title: title,
+        media_item_id: mediaItemId,
+        page_path: window.location.pathname
+      };
+    };
+
+    let started = false;
+    player.controls.RegisterVideoEventListener("play", () => {
+      this.AnalyticsEvent({
+        mediaPropertySlugOrId,
+        eventType: !started ? "video_start" : "video_play",
+        params: GetVideoParams()
+      });
+
+      started = true;
+    });
+
+    player.controls.RegisterVideoEventListener("pause", () => {
+      const params = GetVideoParams();
+      this.AnalyticsEvent({
+        mediaPropertySlugOrId,
+        eventType: params.video_percent >= 100 ? "video_complete" : "video_pause",
+        params
+      });
+    });
+  }
+
+  AnalyticsEvent = flow(function * ({mediaPropertySlugOrId, eventType, params={}}) {
+    try {
+      const mediaProperty = yield this.MediaProperty({mediaPropertySlugOrId});
+
+      if(!mediaProperty) {
+        return;
+      }
+
+      const metaEventMap = {
+        begin_checkout: "InitiateCheckout",
+        purchase: "Purchase",
+        video_start: "VideoStart",
+        video_play: "VideoPlay",
+        video_pause: "VideoPause",
+        video_complete: "VideoComplete"
+      };
+
+      yield this.LoadResource({
+        key: "Analytics",
+        // Ensure only one event fires per transactionID + type combo
+        ttlSeconds: 30,
+        id: `${mediaPropertySlugOrId}-${eventType}-${params?.transaction_id || Math.random()}`,
+        Load: async () => {
+          if(this.rootStore.CurrentAddress()) {
+            params.user_id = this.rootStore.CurrentAddress();
+          }
+
+          let analyticsIds = (mediaProperty.metadata.analytics_ids || []);
+          if(analyticsIds.length === 0) {
+            analyticsIds = [
+              {type: "google_analytics_id", id: "G-JV6YRZHYG5"}
+            ];
+          }
+
+          for(const entry of analyticsIds) {
+            try {
+              switch(entry.type) {
+                case "google_analytics_id":
+                case "google_tag_manager_id":
+                  this.Log(`Registering ${eventType} event to Google Analytics`, "warn");
+                  window.gtag(
+                    "event",
+                    eventType,
+                    params
+                  );
+
+                  break;
+
+                case "meta_pixel_id":
+                  this.Log(`Registering ${eventType} event to Meta Analytics`, "warn");
+                  fbq(
+                    "track",
+                    metaEventMap[eventType] || eventType,
+                    params
+                  );
+
+                  break;
+
+                default:
+                  break;
+              }
+            } catch(error) {
+              this.Log(`Failed to initialize analytics for ${entry.type}`, true);
+              this.Log(error, true);
+            }
+          }
+        }
+      });
+    } catch(error) {
+      this.Log("Failed to send analytics event " + eventType, true);
+      this.Log(error, true);
+    }
+  });
+
   SetPropertyLanguage({mediaPropertyId, localizationKey, reload=false}) {
     if(localizationKey) {
       localStorage.setItem(`lang-${mediaPropertyId}`, localizationKey);
@@ -2597,58 +2727,6 @@ class MediaPropertyStore {
       window.location.href = window.location.href;
     }
   }
-
-  AnalyticsEvent = flow(function * ({mediaPropertySlugOrId, eventType, params}) {
-    const mediaProperty = yield this.MediaProperty({mediaPropertySlugOrId});
-
-    if(!mediaProperty) { return; }
-
-    yield this.LoadResource({
-      key: "Analytics",
-      // Ensure only one event fires per transactionID + type combo
-      id: `${mediaPropertySlugOrId}-${eventType}-${params?.transaction_id || Math.random()}`,
-      Load: async () => {
-        let analyticsIds = (mediaProperty.metadata.analytics_ids || []);
-        if(analyticsIds.length === 0) {
-          analyticsIds = [
-            {type: "google_analytics_id", id: "G-JV6YRZHYG5"}
-          ];
-        }
-
-        for(const entry of analyticsIds) {
-          try {
-            switch(entry.type) {
-              case "google_analytics_id":
-              case "google_tag_manager_id":
-                this.Log(`Registering ${eventType} event to Google Analytics`, "warn");
-                window.gtag(
-                  "event",
-                  eventType === "checkout" ? "begin_checkout" : "purchase",
-                  params
-                );
-
-                break;
-
-              case "meta_pixel_id":
-                this.Log(`Registering ${eventType} event to Meta Analytics`, "warn");
-                fbq(
-                  "track",
-                  eventType === "checkout" ? "InitiateCheckout" : "Purchase",
-                  params
-                );
-                break;
-
-              default:
-                break;
-            }
-          } catch(error) {
-            this.Log(`Failed to initialize analytics for ${entry.type}`, true);
-            this.Log(error, true);
-          }
-        }
-      }
-    });
-  });
 
   SetVideoModalInfo({videoLink, videoLinkInfo}={}) {
     if(!videoLink) {
