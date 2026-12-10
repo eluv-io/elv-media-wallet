@@ -1130,7 +1130,6 @@ const DownloadButton = observer(({mediaItem, title}) => {
     return null;
   }
 
-  console.log(status);
   return (
     <Menu
       opened={showMenu}
