@@ -2604,41 +2604,46 @@ class MediaPropertyStore {
   }
 
   InitializeVideoAnalytics({player, mediaPropertySlugOrId, mediaItemId, title}) {
-    if(!player) { return; }
+    try {
+      if(!player) { return; }
 
-    const GetVideoParams = () => {
-      const time = player.controls.GetCurrentTime() || 0;
-      const duration = player.controls.GetDuration() || 1;
+      const GetVideoParams = () => {
+        const time = player.controls.GetCurrentTime() || 0;
+        const duration = player.controls.GetDuration() || 1;
 
-      return {
-        video_current_time: time,
-        video_duration: duration,
-        video_percent: (time / duration) * 100,
-        video_title: title,
-        media_item_id: mediaItemId,
-        page_path: window.location.pathname
+        return {
+          video_current_time: time,
+          video_duration: duration,
+          video_percent: (time / duration) * 100,
+          video_title: title,
+          media_item_id: mediaItemId,
+          page_path: window.location.pathname
+        };
       };
-    };
 
-    let started = false;
-    player.controls.RegisterVideoEventListener("play", () => {
-      this.AnalyticsEvent({
-        mediaPropertySlugOrId,
-        eventType: !started ? "video_start" : "video_play",
-        params: GetVideoParams()
+      let started = false;
+      player.controls.RegisterVideoEventListener("play", () => {
+        this.AnalyticsEvent({
+          mediaPropertySlugOrId,
+          eventType: !started ? "video_start" : "video_play",
+          params: GetVideoParams()
+        });
+
+        started = true;
       });
 
-      started = true;
-    });
-
-    player.controls.RegisterVideoEventListener("pause", () => {
-      const params = GetVideoParams();
-      this.AnalyticsEvent({
-        mediaPropertySlugOrId,
-        eventType: params.video_percent >= 100 ? "video_complete" : "video_pause",
-        params
+      player.controls.RegisterVideoEventListener("pause", () => {
+        const params = GetVideoParams();
+        this.AnalyticsEvent({
+          mediaPropertySlugOrId,
+          eventType: params.video_percent >= 100 ? "video_complete" : "video_pause",
+          params
+        });
       });
-    });
+    } catch(error) {
+      this.Log(`Failed to initialize video analytics for ${title}`, true);
+      this.Log(error, true);
+    }
   }
 
   AnalyticsEvent = flow(function * ({mediaPropertySlugOrId, eventType, params={}}) {
