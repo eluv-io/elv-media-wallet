@@ -2774,8 +2774,7 @@ class MediaPropertyStore {
 
       let params = {
         format,
-        offering,
-        filename
+        offering
       };
 
       if(representation) {
@@ -2803,6 +2802,9 @@ class MediaPropertyStore {
         versionHash,
         path: "/call/media/files",
         method: "POST",
+        headers: {
+          "header-x_set_content_disposition": `attachment; filename=${filename}`,
+        },
         body: params
       });
 

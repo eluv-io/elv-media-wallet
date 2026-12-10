@@ -1042,7 +1042,7 @@ const CopyMenuButton = observer(({title, objectId, mediaItem}) => {
             onClick={() => setShowMenu(!showMenu)}
             className={S("media-info__action", showMenu ? "media-info__action--active" : "")}
           >
-            <ImageIcon icon={ShareArrow}/>
+            <ImageIcon icon={ShareArrow} className={S("media-info__action-icon")} />
           </button>
         </Tooltip>
       </Popover.Target>
@@ -1130,6 +1130,7 @@ const DownloadButton = observer(({mediaItem, title}) => {
     return null;
   }
 
+  console.log(status);
   return (
     <Menu
       opened={showMenu}
@@ -1141,16 +1142,16 @@ const DownloadButton = observer(({mediaItem, title}) => {
         <Tooltip position="bottom" label="Download" hidden={showMenu}>
           <button className={S("media-info__action", showMenu ? "media-info__action--active" : "")}>
             {
-              loading ?
-                <Loader size={19} color="white" /> :
-                typeof status?.progress !== "undefined" ?
-                  <RingProgress
-                    size={19}
-                    p={0}
-                    thickness={2}
-                    sections={[{value: status?.progress, color: "white"}]}
-                  /> :
-                  <ImageIcon icon={DownloadIcon}/>
+              typeof status?.progress !== "undefined" ?
+                <RingProgress
+                  size={19}
+                  p={0}
+                  thickness={2}
+                  sections={[{value: status?.progress, color: "white"}]}
+                /> :
+                loading ?
+                  <Loader size={19} color="white" /> :
+                  <ImageIcon icon={DownloadIcon} className={S("media-info__action-icon")} />
             }
           </button>
         </Tooltip>
@@ -1242,7 +1243,7 @@ const MediaActions = observer(({objectId, display, mediaItem}) => {
               onClick={onClick}
               className={S("media-info__action", text ? "media-info__action--with-text" : "", active ? "media-info__action--active" : "")}
             >
-              <ImageIcon icon={icon} />
+              <ImageIcon icon={icon} className={S("media-info__action-icon")} />
               {
                 !text ? null :
                   <span>{text}</span>
