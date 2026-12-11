@@ -47,6 +47,7 @@ export const PageBackground = observer(({
   gradientClassName="",
   ...props
 }) => {
+  const [videoError, setVideoError] = useState(null);
   const pageWidth = mediaPropertyStore.rootStore.pageWidth;
   const backgroundImage = pageWidth <= 800 ?
     display?.background_image_mobile?.url :
@@ -82,12 +83,18 @@ export const PageBackground = observer(({
           />
       }
       {
-        !display[backgroundVideoKey] ? null :
+        !display[backgroundVideoKey] || videoError ? null :
           <Video
             link={display[backgroundVideoKey]}
             linkInfo={display[`${backgroundVideoKey}_info`]}
             mute
             hideControls
+            errorCallback={error => {
+              setVideoError(error);
+
+              mediaPropertyStore.Log("Error playing hero section video:", true);
+              mediaPropertyStore.Log(error, true);
+            }}
             playerOptions={{
               loop: EluvioPlayerParameters.loop.ON,
               showLoader: EluvioPlayerParameters.showLoader.OFF,

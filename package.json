@@ -9,7 +9,7 @@
   "scripts": {
     "bump-version": "npm --git-tag-version --no-commit-hooks version patch",
     "build-test-l10n": "node src/static/localizatcions/LocalizeUtils.js test",
-    "serve": "rm -rf node_modules/.vite; vite",
+    "serve": "rm -rf node_modules/.vite; vite --force",
     "build": "rm -rf dist/* ; vite build",
     "build-analyze": "ANALYZE_BUNDLE=true npm run build",
     "add-build": "COMMIT=`git rev-parse HEAD` ; echo $COMMIT > dist/version.txt ; git add dist",
