@@ -94,7 +94,7 @@ const SearchBar = observer(() => {
       placeholder={mediaPropertyStore.rootStore.l10n.media_properties.header.search}
       role="search"
       rightSection={
-        rootStore.pageWidth < 800 ? null :
+        rootStore.pageWidth < 850 ? null :
           filter ?
             <button onClick={() => setFilter("")} className={S("search__submit")}>
               <ImageIcon alt="search" icon={XIcon}/>
@@ -103,7 +103,7 @@ const SearchBar = observer(() => {
               <ImageIcon alt="search" icon={SearchIcon}/>
             </div>
       }
-      rightSectionWidth={rootStore.pageWidth > 800 ? 75 : 50}
+      rightSectionWidth={rootStore.pageWidth > 850 ? 75 : 50}
       classNames={{
         root: S("search"),
         input: S("search__input"),
@@ -175,7 +175,7 @@ const Header = observer(() => {
     return () => document.removeEventListener("scroll", ScrollFade);
   }, []);
 
-  if(rootStore.pageWidth < 800) {
+  if(rootStore.pageWidth < 850) {
     return <MobileHeader scrolled={scrolled} />;
   }
 

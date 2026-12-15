@@ -803,7 +803,7 @@ export const SectionResultsGroup = observer(({
 });
 
 const SectionBackgroundStyle = section => {
-  const backgroundImage = rootStore.pageWidth <= 800 ?
+  const backgroundImage = rootStore.pageWidth <= 850 ?
     section.display.inline_background_image_mobile?.url :
     section.display.inline_background_image?.url;
 

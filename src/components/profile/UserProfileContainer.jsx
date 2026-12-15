@@ -47,7 +47,7 @@ const UserProfileContainer = observer(({includeUserProfile, children}) => {
     });
 
     if(property) {
-      backgroundImage = rootStore.pageWidth <= 800 ?
+      backgroundImage = rootStore.pageWidth <= 850 ?
         property?.metadata?.styling?.profile?.background_image_mobile?.url :
         property?.metadata?.styling?.profile?.background_image?.url;
     }

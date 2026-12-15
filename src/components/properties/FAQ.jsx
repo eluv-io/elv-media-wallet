@@ -31,7 +31,7 @@ const QuestionImages = observer(({images=[], center=false}) => {
             <LoaderImage
               loaderAspectRatio={2}
               src={
-                rootStore.pageWidth < 800 && image_mobile?.url ?
+                rootStore.pageWidth < 850 && image_mobile?.url ?
                   image_mobile.url :
                   image?.url
               }
@@ -83,7 +83,7 @@ const FAQPage = observer(() => {
   }
 
   const backgroundImageUrl = SetImageUrlDimensions({
-    url: rootStore.pageWidth <= 800 ? faq.header_image_mobile?.url : faq.header_image?.url,
+    url: rootStore.pageWidth <= 850 ? faq.header_image_mobile?.url : faq.header_image?.url,
     width: rootStore.fullscreenImageWidth
   });
 

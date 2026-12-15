@@ -881,7 +881,7 @@ const MediaCardBanner = observer(({
   className=""
 }) => {
   const [animationState, setAnimationState] = useState("loading");
-  const animation = rootStore.pageWidth < 800 ?
+  const animation = rootStore.pageWidth < 850 ?
     sectionItem.banner_animation_mobile :
     sectionItem.banner_animation;
 

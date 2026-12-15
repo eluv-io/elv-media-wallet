@@ -459,7 +459,7 @@ const RedeemableOfferModal = observer(() => {
         centered
         opened
         onClose={Close}
-        withCloseButton={rootStore.pageWidth < 800 && !params.confirmationId}
+        withCloseButton={rootStore.pageWidth < 850 && !params.confirmationId}
       >
         {
           !info ?

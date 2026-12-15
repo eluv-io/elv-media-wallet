@@ -55,7 +55,7 @@ const ListingModal = observer(({nft, listingId, Close}) => {
       opened
       onClose={Close}
       header={rootStore.l10n.purchase.list_for_sale}
-      withCloseButton={rootStore.pageWidth < 800}
+      withCloseButton={rootStore.pageWidth < 850}
     >
       <div className="listing-modal">
         <div className="listing-modal__content">

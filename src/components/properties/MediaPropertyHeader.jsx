@@ -499,7 +499,7 @@ const SearchBar = observer(({autoFocus}) => {
         limit={50}
         onOptionSubmit={text => Select(text, true)}
         role="search"
-        leftSectionWidth={rootStore.pageWidth > 800 ? 100 : 30}
+        leftSectionWidth={rootStore.pageWidth > 850 ? 100 : 30}
         leftSection={
           !aiSearchEnabled ? null :
             <button
@@ -530,7 +530,7 @@ const SearchBar = observer(({autoFocus}) => {
             <ImageIcon alt="search" icon={SearchIcon} />
           </button>
         }
-        rightSectionWidth={rootStore.pageWidth > 800 ? 75 : 50}
+        rightSectionWidth={rootStore.pageWidth > 850 ? 75 : 50}
         classNames={{
           root: S("search", aiSearchEnabled ? "search--ai" : "search--standard"),
           input: S("search__input"),
