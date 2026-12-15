@@ -1088,6 +1088,7 @@ export const MediaPropertySection = observer(({sectionId, mediaListId, isMediaPa
   }
 
   const style = SectionBackgroundStyle(section);
+  const hideTitle = section.display.hide_title && rootStore.pageWidth > 850;
 
   return (
     <div
@@ -1150,7 +1151,7 @@ export const MediaPropertySection = observer(({sectionId, mediaListId, isMediaPa
         )}
       >
         {
-          !showAllLink && !section.display.title ? null :
+          !showAllLink && !section.display.title || hideTitle ? null :
             <>
               <div className={S("section__title-container")}>
                 {
@@ -1160,10 +1161,7 @@ export const MediaPropertySection = observer(({sectionId, mediaListId, isMediaPa
                         !section.display.title_icon ? null :
                           <img src={section.display.title_icon.url} alt="Icon" className={S("section__title-icon")}/>
                       }
-                      {
-                        section.display.hide_title && rootStore.pageWidth > 600 ? null :
-                          section.display.title
-                      }
+                      {section.display.title}
                     </h2>
                 }
                 {
@@ -1197,6 +1195,18 @@ export const MediaPropertySection = observer(({sectionId, mediaListId, isMediaPa
               SetActiveFilters={filters => setActiveFilters({...activeFilters, ...filters})}
               className={S("section__page-filter")}
             />
+        }
+        {
+          !showAllLink || !section.display.hide_title || !hideTitle ? null :
+            <Link
+              to={UrlJoin(MediaPropertyBasePath(match.params), "s", section.slug || sectionId)}
+              className={S("section__title-link", "section__title-link--bottom")}
+            >
+              <div>
+                {rootStore.l10n.media_properties.sections.view_all}
+              </div>
+              <ImageIcon icon={RightArrow}/>
+            </Link>
         }
         <SectionItems
           key={`section-items-${JSON.stringify(activeFilters || {})}`}

@@ -31,8 +31,14 @@ const AttributeFilterOption = observer(({
     let newFilters = {};
 
     if(attributeKey === "__media-type") {
-      // Media type + attribute
-      newFilters.mediaType = value;
+      // Media type
+      if(activeFilters.mediaType !== value) {
+        // Select
+        newFilters.mediaType = value;
+      } else {
+        // Deselect
+        newFilters.mediaType = "";
+      }
 
       if(dependentAttribute) {
         newFilters.attributes = {
@@ -41,7 +47,14 @@ const AttributeFilterOption = observer(({
         };
       }
     } else if(attributeKey === "__schedule") {
-      newFilters.schedule = value;
+      // Schedule
+      if(activeFilters.schedule !== value) {
+        // Select
+        newFilters.schedule = value;
+      } else {
+        // Deselect
+        newFilters.schedule = "";
+      }
 
       if(dependentAttribute) {
         newFilters.attributes = {
@@ -52,16 +65,48 @@ const AttributeFilterOption = observer(({
     } else {
       // 2 Attributes
       if(dependentAttribute && !["__media-type", "__schedule"].includes(dependentAttribute)) {
-        newFilters = {
-          attributes: {
-            ...activeFilters.attributes,
-            [attributeKey]: value,
-            [dependentAttribute]: ""
-          }
-        };
+        if(activeFilters.attributes?.[attributeKey] !== value) {
+          // Select
+          newFilters = {
+            ...newFilters,
+            attributes: {
+              ...activeFilters.attributes,
+              [attributeKey]: value,
+              [dependentAttribute]: ""
+            }
+          };
+        } else {
+          // Deselect
+          newFilters = {
+            ...newFilters,
+            attributes: {
+              ...activeFilters.attributes,
+              [attributeKey]: "",
+              [dependentAttribute]: ""
+            }
+          };
+        }
       } else {
         // Attribute + media type
-        newFilters.attributes = {...activeFilters.attributes, [attributeKey]: value};
+        if(activeFilters.attributes?.[attributeKey] !== value) {
+          // Select
+          newFilters = {
+            ...newFilters,
+            attributes: {
+              ...activeFilters.attributes,
+              [attributeKey]: value
+            }
+          };
+        } else {
+          // Deselect
+          newFilters = {
+            ...newFilters,
+            attributes: {
+              ...activeFilters.attributes,
+              [attributeKey]: ""
+            }
+          };
+        }
 
         if(dependentAttribute === "__media-type") {
           newFilters.mediaType = "";
@@ -94,9 +139,10 @@ const AttributeFilterOption = observer(({
         </div>
       </button>
     );
-  } else if(useAlternateIconFormat) {
+  } else if(useAlternateIconFormat && image?.url) {
     return (
       <button
+        aria-label={value || "All"}
         onClick={Select}
         className={S("attribute-filter__option", "attribute-filter__option--image-alternate", selected ? "attribute-filter__option--active" : "",)}
       >
@@ -113,10 +159,14 @@ const AttributeFilterOption = observer(({
           className={S("attribute-filter__option-icon")}
         />
         <div>
-          {value || "All"}
+          {value}
         </div>
       </button>
     );
+  }
+
+  if(!image?.url) {
+    return null;
   }
 
   // Image
@@ -170,7 +220,7 @@ const AttributeFilterOption = observer(({
         />
       </div>
       <div className={S("attribute-filter__attribute-title")}>
-        {value || "All"}
+        {value}
       </div>
     </button>
   );
@@ -198,6 +248,10 @@ export const AttributeFilter = observer(({
     attributeKey === "__schedule" ?
       (activeFilters?.schedule || "") :
       activeFilters?.attributes[attributeKey] || "";
+
+  if(variant === "image") {
+    filterOptions = filterOptions.filter(option => !!option?.image);
+  }
 
   return (
     <Carousel
