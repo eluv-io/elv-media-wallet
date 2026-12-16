@@ -867,7 +867,7 @@ class CheckoutStore {
         BeforeRedirect: async () => {
           this.rootStore.mediaPropertyStore.AnalyticsEvent({
             mediaPropertySlugOrId,
-            eventType: "checkout",
+            eventType: "begin_checkout",
             params: {
               transaction_id: checkoutId,
               currency: currency || this.currency,

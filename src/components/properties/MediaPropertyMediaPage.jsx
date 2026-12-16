@@ -316,6 +316,7 @@ const MediaVideo = observer(({
             (
               scheduleInfo.ended ?
                 rootStore.l10n.media_properties.media.errors.ended :
+                mediaProperty?.metadata?.media_not_available_message ||
                 rootStore.l10n.media_properties.media.errors.default
             )
           }
@@ -358,6 +359,12 @@ const MediaVideo = observer(({
       mediaItemId={mediaItem.id}
       saveProgress={!mediaItem.isSearchResult}
       playoutParameters={playoutParameters}
+      callback={player => mediaPropertyStore.InitializeVideoAnalytics({
+        player,
+        mediaPropertySlugOrId: match.params.mediaPropertySlugOrId,
+        mediaItemId: mediaItem.id,
+        title: display.title
+      })}
       endCallback={() => {
         // Set content ended
         if(mediaStore.displayedContent.length === 1) {
@@ -655,7 +662,7 @@ const MediaVideoWithSidebar = observer(({
   }
 
   return (
-    <div className={S("media-with-sidebar", mediaStore.showSidebar && rootStore.pageWidth >= 800 ? "media-with-sidebar--sidebar-visible" : "media-with-sidebar--sidebar-hidden")}>
+    <div className={S("media-with-sidebar", mediaStore.showSidebar && rootStore.pageWidth >= 850 ? "media-with-sidebar--sidebar-visible" : "media-with-sidebar--sidebar-hidden")}>
       <div className={S("media-with-sidebar__media")}>
         {media}
         {
@@ -1368,7 +1375,7 @@ const MediaPropertyMediaPage = observer(() => {
     const {imageUrl} = MediaItemImageUrl({
       mediaItem,
       display: mediaItem,
-      aspectRatio: rootStore.pageWidth > 800 ? "landscape" : "portrait",
+      aspectRatio: rootStore.pageWidth > 850 ? "landscape" : "portrait",
       width: mediaPropertyStore.rootStore.fullscreenImageWidth
     });
     content = (

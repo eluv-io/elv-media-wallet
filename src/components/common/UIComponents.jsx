@@ -684,7 +684,7 @@ export const FullScreenImage = observer(({className="", modalClassName="", magni
     return () => document.removeEventListener("mouseout", MouseOut);
   });
 
-  const zoomable = rootStore.pageWidth > 800;
+  const zoomable = rootStore.pageWidth > 850;
 
   return (
     <Modal Toggle={Toggle} className={`fullscreen-image ${modalClassName}`}>

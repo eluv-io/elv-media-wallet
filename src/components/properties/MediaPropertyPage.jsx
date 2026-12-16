@@ -11,6 +11,7 @@ import {
   MediaPropertySectionContainer,
   MediaPropertySpacerSection
 } from "@/components/properties/MediaPropertySection";
+import MediaPropertyPopup from "@/components/properties/MediaPropertyPopup.jsx";
 
 const S = (...classes) => classes.map(c => PageStyles[c] || "").join(" ");
 
@@ -100,6 +101,7 @@ const MediaPropertyPage = observer(({pageSlugOrId}) => {
         params={match.params}
         sections={page.layout?.sections}
       />
+      <MediaPropertyPopup />
     </PageContainer>
   );
 });

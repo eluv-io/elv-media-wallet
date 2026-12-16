@@ -80,7 +80,7 @@ const OfferModal = observer(({nft, offer, Close}) => {
       centered
       opened
       onClose={Close}
-      withCloseButton={rootStore.pageWidth < 800}
+      withCloseButton={rootStore.pageWidth < 850}
     >
       <div className="offer-modal">
         <div className="offer-modal__content">

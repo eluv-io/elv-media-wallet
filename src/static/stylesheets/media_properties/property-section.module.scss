@@ -113,7 +113,7 @@
       }
 
       .section__content {
-        padding: 20px;
+        padding: 10px;
       }
 
       .section__carousel-arrow {
@@ -259,6 +259,16 @@
     gap: 10px;
     margin-top: 5px;
     text-transform: uppercase;
+    width: max-content;
+
+    &--bottom {
+      justify-content: flex-end;
+      margin: 0;
+      margin-left: auto;
+      overflow: visible;
+      padding-right: 20px;
+      z-index: 100;
+    }
 
     * {
       color: var(--property-text-faded);
@@ -278,8 +288,8 @@
 
   &__page-filter {
     font-size: 14px;
-    margin-bottom: 10px;
-    padding: 0;
+    margin-bottom: 0!important;
+    padding: 5px 0 0;
     width: 100%;
 
     @media screen and (width <= 850px) {
@@ -406,11 +416,6 @@
       }
     }
 
-    &__logo {
-      max-height: 125px;
-      max-width: 125px;
-    }
-
     &__title-container {
       flex-wrap: wrap;
       gap: 20px;
@@ -441,11 +446,14 @@
     &__content--flex {
       justify-items: start;
     }
-  }
 
-  @media screen and (width <= 600px) {
     &__logo-container {
       display: none;
+    }
+
+    &__logo {
+      max-height: 125px;
+      max-width: 125px;
     }
 
     &__title-container {

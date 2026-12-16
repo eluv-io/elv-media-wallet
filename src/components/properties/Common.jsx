@@ -49,14 +49,14 @@ export const PageBackground = observer(({
 }) => {
   const [videoError, setVideoError] = useState(null);
   const pageWidth = mediaPropertyStore.rootStore.pageWidth;
-  const backgroundImage = pageWidth <= 800 ?
+  const backgroundImage = pageWidth <= 850 ?
     display?.background_image_mobile?.url :
     display?.background_image?.url;
-  const backgroundHash = pageWidth <= 800 ?
+  const backgroundHash = pageWidth <= 850 ?
     display?.background_image_mobile_hash :
     display?.background_image_hash;
 
-  const backgroundVideoKey = pageWidth <= 800 ?
+  const backgroundVideoKey = pageWidth <= 850 ?
     "background_video_mobile" :
     "background_video";
 
@@ -178,7 +178,7 @@ export const PageHeader = observer(({
                 togglePosition={display.position?.toLowerCase() || "left"}
                 description={display.description}
                 descriptionRichText={display.description_rich_text}
-                maxLines={descriptionMaxLines || rootStore.pageWidth < 800 ? 12 : 8}
+                maxLines={descriptionMaxLines || rootStore.pageWidth < 850 ? 12 : 8}
                 className={S("page-header__description")}
               />
           }
@@ -349,7 +349,7 @@ export const ScaledText = observer(({
 }) => {
   const text = children?.toString() || "";
 
-  if(rootStore.pageWidth < 800) {
+  if(rootStore.pageWidth < 850) {
     minPx = Math.min(minPx, minPxMobile);
     maxPx = Math.min(maxPx, maxPxMobile);
   }
@@ -406,7 +406,6 @@ export const Modal = observer(({
       {...args}
       shadow="xl"
       withCloseButton={false}
-      transitionProps={args.transitionProps || {duration: 0}}
       classNames={{
         root: [S("modal", noBackground ? "modal--no-background" : ""), rootClassName || ""].join(" "),
         overlay: [S("modal__overlay"), overlayClassName || ""].join(" "),
@@ -1002,13 +1001,7 @@ export const SplashScreen = observer(({hiding}) => {
   );
 });
 
-export const RenderAction = observer(({
-  sectionId,
-  sectionItemId,
-  sectionItem,
-  action,
-  Component
-}) => {
+export const ActionParams = ({sectionId, sectionItemId, sectionItem, action}) => {
   let buttonParams = {};
   switch(action.behavior) {
     case "sign_in":
@@ -1111,6 +1104,18 @@ export const RenderAction = observer(({
       });
       break;
   }
+
+  return buttonParams;
+};
+
+export const RenderAction = observer(({
+  sectionId,
+  sectionItemId,
+  sectionItem,
+  action,
+  Component
+}) => {
+  const buttonParams = ActionParams({sectionId, sectionItemId, sectionItem, action});
 
   return <Component {...buttonParams} />;
 });

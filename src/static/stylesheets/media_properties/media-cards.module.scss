@@ -522,7 +522,7 @@
   &__attribute-title {
     font-size: 14px;
     height: 23px;
-    margin: 5px auto 0;
+    margin-inline: auto;
     max-width: 100%;
     overflow: hidden;
     position: relative;
@@ -554,8 +554,16 @@
       }
 
       &.attribute-filter__option--image {
+        --scale: 1.00;
+      }
+    }
+
+    &--active,
+    &.styled-card--active,
+    &.styled-card--mobile-active {
+      &.attribute-filter__option--image {
         // Keep selected item scaled up
-        --scale: 1.05;
+        --scale: 1.05!important;
       }
     }
 

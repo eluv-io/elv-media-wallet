@@ -1115,7 +1115,7 @@ const MediaPropertyPurchaseModal = observer(() => {
         opened={(purchaseItems || []).length > 0}
         onClose={params.confirmationId ? () => {} : Close}
         bodyClassName={S("form-container")}
-        withCloseButton={rootStore.pageWidth < 800 && !params.confirmationId}
+        withCloseButton={rootStore.pageWidth < 850 && !params.confirmationId}
         header={header}
       >
         {

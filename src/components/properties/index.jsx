@@ -32,6 +32,13 @@ const PropertyWrapper = observer(({children}) => {
   );
 
   useEffect(() => {
+    if(loading) { return; }
+
+    // Log page views
+    mediaPropertyStore.AnalyticsPageView();
+  }, [match.path, loading]);
+
+  useEffect(() => {
     if(match.params.propertyItemContractId) {
       rootStore.LoadNFTData({
         contractId: match.params.propertyItemContractId,
