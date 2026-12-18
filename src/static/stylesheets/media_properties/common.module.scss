@@ -42,10 +42,8 @@
   }
 
   &__content {
-    background: var(--property-background-modal);
     padding: 0;
     position: relative;
-    width: max-content;
 
     &:empty {
       display: none;
@@ -73,6 +71,7 @@
   }
 
   &__children {
+    display: flex;
     max-width: 100%;
     padding: 15px;
   }
@@ -110,23 +109,7 @@
 
   @media screen and (width <= 850px) {
     &__container {
-      min-height: calc(100 * var(--vh));
-      width: 100%;
-    }
-
-    &__content {
-      align-items: center;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      max-width: unset;
-      min-height: calc(100 * var(--vh));
-      padding: 0;
-      width: 100%;
-    }
-
-    &__children {
-      width: 100%;
+      max-height: calc(100 * var(--vh));
     }
   }
 }
@@ -330,8 +313,13 @@
   &__gradient {
     height: 100%;
     left: 0;
+
+    /* Don't adjust page background height for mobile browser toolbars
     max-height: var(--property-full-content-height);
     min-height: var(--property-full-content-height);
+    */
+    max-height: calc(100vh - var(--property-header-height));
+    min-height: calc(100vh - var(--property-header-height));
     object-fit: cover;
     object-position: center;
     pointer-events: none;
