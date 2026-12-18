@@ -2470,11 +2470,14 @@ class MediaPropertyStore {
       id: mediaProperty.mediaPropertyId,
       Load: async () => {
         let analyticsIds = (mediaProperty.metadata.analytics_ids || []);
-        if(analyticsIds.length === 0) {
-          analyticsIds = [
-            {type: "google_analytics_id", id: "G-JV6YRZHYG5"}
-          ];
-        }
+
+        /* Default analytics
+          if(analyticsIds.length === 0) {
+            analyticsIds = [
+              {type: "google_analytics_id", id: "G-JV6YRZHYG5"}
+            ];
+          }
+        */
 
         for(const entry of analyticsIds) {
           try {

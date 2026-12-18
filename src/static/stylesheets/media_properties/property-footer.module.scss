@@ -119,6 +119,12 @@
   @media screen and (width <= 850px) {
     flex-direction: column;
     margin-bottom: 50px;
+
+    &__links {
+      flex-wrap: wrap;
+      gap: 50px;
+      justify-content: center;
+    }
   }
 }
 

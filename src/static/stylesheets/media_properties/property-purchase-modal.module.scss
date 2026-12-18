@@ -5,6 +5,13 @@
   min-height: 300px;
 }
 
+.form-container {
+  @media screen and (width <= 850px){
+    min-height: calc(100 * var(--vh));
+    min-width: 100vw;
+  }
+}
+
 .form {
   animation: var(--animation-fade-in) 0.25s ease;
   max-width: 400px;
@@ -12,7 +19,7 @@
   padding: 15px 15px 25px;
   width: 100%;
 
-  @media screen and (width <= 750px) {
+  @media screen and (width <= 850px) {
     margin-inline: auto;
     max-width: min(400px, calc(100vw - 20px));
     min-width: min(400px, calc(100vw - 20px));
