@@ -979,7 +979,6 @@
   }
 
   @media screen and (width <= 600px) {
-    height: calc(50 * var(--vh));
     justify-content: center;
     margin: 0 auto;
     min-width: 100%;
