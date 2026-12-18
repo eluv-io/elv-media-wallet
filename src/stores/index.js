@@ -784,7 +784,7 @@ class RootStore {
     return openIdClient.buildAuthorizationUrl(config, params);
   });
 
-  AuthenticateOpenId = flow(function * ({openIdRefreshToken, nonce, installId, origin, userData}={}) {
+  AuthenticateOpenId = flow(function * ({openIdRefreshToken, nonce, installId, origin, userData, force=false}={}) {
     try {
       console.time("OpenId Authentication");
 
@@ -835,6 +835,7 @@ class RootStore {
         nonce,
         installId,
         origin,
+        force,
         user: {
           name: userInfo.name || (userInfo.firstname && `${userInfo.firstname} ${userInfo.lastname}`),
           email: userInfo.email,
@@ -891,7 +892,7 @@ class RootStore {
     this.auth0ProviderDomain = config?.login?.settings?.auth0_domain;
   });
 
-  AuthenticateAuth0 = flow(function * ({nonce, installId, origin, userData}={}) {
+  AuthenticateAuth0 = flow(function * ({nonce, installId, origin, userData, force}={}) {
     try {
       console.time("Auth0 Authentication");
 
@@ -919,6 +920,7 @@ class RootStore {
           nonce,
           installId,
           origin,
+          force,
           user: {
             name: authInfo.name,
             email: authInfo.email,

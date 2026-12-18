@@ -604,6 +604,7 @@ const AuthenticateOpenId = async (userData) => {
       installId: params.installId,
       nonce: params.nonce,
       origin: params.origin,
+      force: true,
       userData
     });
   } catch(error){
@@ -630,6 +631,7 @@ const AuthenticateAuth0 = async (userData) => {
       installId: params.installId,
       nonce: params.nonce,
       origin: params.origin,
+      force: true,
       userData
     });
   } catch(error){
