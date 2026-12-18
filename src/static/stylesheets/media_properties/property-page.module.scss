@@ -55,7 +55,7 @@
   &__image,
   &__video {
     animation: var(--animation-fade-in) 1s ease;
-    max-height: 100vh;
+    max-height: 90vh;
     object-fit: contain;
 
     @media screen and (width > 850px) {

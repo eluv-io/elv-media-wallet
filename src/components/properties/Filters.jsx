@@ -237,7 +237,7 @@ export const AttributeFilter = observer(({
   SetActiveFilters,
   useAlternateIconFormat,
   className="",
-  swiperOptions = {}
+  swiperOptions={}
 }) => {
   if(!attributeKey || !filterOptions || filterOptions.length === 0) {
     return null;

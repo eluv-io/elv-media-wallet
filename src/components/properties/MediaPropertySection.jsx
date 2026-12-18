@@ -1259,17 +1259,20 @@ const MediaPropertySectionPage = observer(() => {
       <PageHeader
         display={{
           ...section.display,
+          position: "center",
           logo: undefined
         }}
-        fontSizes={{maxPxMobile: 24, minPxMobile: 24}}
+        fontSizes={{maxPx: 32, minPx: 42, maxPxMobile: 24, minPxMobile: 24}}
         className={S("section__page-header")}
       />
       <Filters
+        centered
         filterSettings={section.filters || {}}
         activeFilters={activeFilters}
         SetActiveFilters={filters => setActiveFilters({...activeFilters, ...filters})}
         className={S("section__page-filter")}
       />
+      <br />
       <LoginGate backPath={rootStore.backPath} Condition={() => !sectionPermissions.authorized}>
         <div
           className={S(
