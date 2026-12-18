@@ -589,13 +589,7 @@ export const MediaGrid = observer(({
                 ...(cardTheme?.css || {})
               }}
               hoverCardDisplay={hoverCardDisplay}
-              centered={
-                (MediaItemImageUrl({
-                  mediaItem: item,
-                  display: item,
-                  aspectRatio
-                }))?.imageAspectRatio !== "landscape"
-              }
+              centered={aspectRatio !== "landscape"}
             />
         )
       }
