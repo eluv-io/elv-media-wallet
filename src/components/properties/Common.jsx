@@ -883,7 +883,7 @@ export const PurchaseGate = observer(({purchasePageSettings, noPurchaseAvailable
   if(!permissions.authorized && permissions.purchaseGate) {
     if(permissions.purchasable && purchasePageSettings?.enabled) {
       return (
-        <LoginGate backPath={backPath}>
+        <LoginGate name="PurchaseGate" backPath={backPath}>
           <MediaPropertyPurchaseGatePage
             permissions={permissions}
             settings={purchasePageSettings}
@@ -892,7 +892,7 @@ export const PurchaseGate = observer(({purchasePageSettings, noPurchaseAvailable
       );
     } else if(!permissions.purchasable && noPurchaseAvailablePageSettings?.enabled) {
       return (
-        <LoginGate backPath={backPath}>
+        <LoginGate name="PurchaseGate" backPath={backPath}>
           <MediaPropertyPurchaseGatePage
             permissions={permissions}
             settings={noPurchaseAvailablePageSettings}

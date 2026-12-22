@@ -11,7 +11,7 @@ import {
 } from "@/utils/MediaPropertyUtils";
 import {Button, Description, ExpandableDescription, LoaderImage, Modal} from "@/components/properties/Common";
 import {useRouteMatch} from "react-router-dom";
-import {FormatPriceString, Linkish} from "@/components/common/UIComponents";
+import {DiscountedPrice, FormatPriceString, Linkish} from "@/components/common/UIComponents";
 import Video from "@/components/properties/Video";
 import {EluvioPlayerParameters} from "@eluvio/elv-player-js/lib/index";
 import {Popover, Select} from "@mantine/core";
@@ -1227,10 +1227,11 @@ const MediaCard = observer(({
       const prices = linkInfo.purchaseItems
         .map(item => {
           if(!item.marketplaceItem) { return; }
+          const discountedPrice = DiscountedPrice({item});
 
           return {
-            string: FormatPriceString(item.marketplaceItem.price, {stringOnly: true}),
-            value: FormatPriceString(item.marketplaceItem.price, {numberOnly: true})
+            string: FormatPriceString(discountedPrice?.price || item.marketplaceItem.price, {stringOnly: true}),
+            value: FormatPriceString(discountedPrice?.price || item.marketplaceItem.price, {numberOnly: true})
           };
         })
         .filter(price => price)

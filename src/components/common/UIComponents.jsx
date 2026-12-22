@@ -278,6 +278,45 @@ export const PriceCurrency = (prices, currency) => {
   };
 };
 
+export const DiscountedPrice = ({item, marketplaceItem, discount, discountCodeInfo}) => {
+  marketplaceItem = item?.marketplaceItem || marketplaceItem;
+
+  discount = discount || marketplaceItem.discount || discountCodeInfo || {};
+
+  const { currency } = PriceCurrency(marketplaceItem.price);
+
+  if(!currency) {
+    return {};
+  }
+
+  const originalPrice = ParseMoney(marketplaceItem.price[currency], currency);
+  let discountAmount = 0;
+  if(discount?.percent) {
+    discountAmount = ParseMoney(marketplaceItem.price[currency] * (discount.percent / 100), currency);
+  } else if(discount?.price?.[currency]) {
+    discountAmount = (
+      ParseMoney(marketplaceItem.price[currency], currency) -
+      ParseMoney(discount.price[currency], currency)
+    );
+  } else {
+    return {};
+  }
+
+  return {
+    currency,
+    originalPrice,
+    originalPriceStr: FormatPriceString({[currency]: originalPrice}),
+    discountPercent: discount.percent ? `${discount.percent}%` : "",
+    discountAmount,
+    discountAmountStr: FormatPriceString({[currency]: discountAmount}),
+    discountedPrice: originalPrice - discountAmount,
+    discountedPriceStr: FormatPriceString({[currency]: originalPrice - discountAmount}),
+    price: {
+      [currency]: originalPrice - discountAmount
+    }
+  };
+};
+
 export const FormatPriceString = (
   prices,
   options= {

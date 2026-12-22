@@ -128,10 +128,6 @@ const PropertyWrapper = observer(({children}) => {
     return <Redirect to={rootStore.customDomainPropertySlug || rootStore.customDomainPropertyId} />;
   }
 
-  if(!rootStore.loaded || rootStore.authenticating || !itemLoaded || loading) {
-    return <PageLoader />;
-  }
-
   if(redirect) {
     return <Redirect to="/wallet/users/me/items"/>;
   }
@@ -168,11 +164,20 @@ const PropertyWrapper = observer(({children}) => {
                 }
                 className={PropertyStyles["property"]}
               >
-                { children }
-                <MediaPropertyFooter withCustomBackgroundColor={useCustomBackgroundColor} />
-                <MediaPropertyPurchaseModal />
-                <MediaPropertyVideoModal />
-                <UserQuestionnaireModal />
+                {
+                  !rootStore.loaded || !itemLoaded || loading ?
+                    <PageLoader /> :
+                    children
+                }
+                {
+                  !mediaProperty ? null :
+                    <>
+                      <MediaPropertyFooter withCustomBackgroundColor={useCustomBackgroundColor} />
+                      { loading ? null : <MediaPropertyPurchaseModal /> }
+                      <MediaPropertyVideoModal />
+                      <UserQuestionnaireModal />
+                    </>
+                }
               </div>
             </LoginGate>
           </PreviewPasswordGate>

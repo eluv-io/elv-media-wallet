@@ -3,7 +3,7 @@ import RedeemableOfferStyles from "@/assets/stylesheets/media_properties/redeema
 import React, {useEffect, useState} from "react";
 import {observer} from "mobx-react";
 import {QRCodeElement} from "@/components/common/UIComponents";
-import {checkoutStore, rootStore, mediaPropertyStore} from "@/stores";
+import {checkoutStore, rootStore} from "@/stores";
 import Utils from "@eluvio/elv-client-js/src/Utils";
 import {Loader} from "@/components/common/Loaders";
 import Video from "@/components/properties/Video";
@@ -412,7 +412,7 @@ const RedeemableOfferModal = observer(() => {
       let tokenId = params.tokenId;
 
       if(params.marketplaceSKU) {
-        await mediaPropertyStore.LoadMarketplace({marketplaceId: params.marketplaceId});
+        await rootStore.LoadMarketplace({marketplaceId: params.marketplaceId});
         const marketplace = rootStore.marketplaces[params.marketplaceId];
         const item = marketplace.items.find(item => item.sku === params.marketplaceSKU);
         contractAddress = item.nftTemplateMetadata.address;

@@ -1267,7 +1267,7 @@ const MediaPropertySectionPage = observer(() => {
         className={S("section__page-filter")}
       />
       <br />
-      <LoginGate backPath={rootStore.backPath} Condition={() => !sectionPermissions.authorized}>
+      <LoginGate name="Section Page" backPath={rootStore.backPath} Condition={() => !sectionPermissions.authorized}>
         <div
           className={S(
             "section",

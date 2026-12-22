@@ -2067,7 +2067,7 @@ class MediaPropertyStore {
 
         // Start loading associated marketplaces and owned items in those marketplaces but don't block on it
         (metadata.associated_marketplaces || []).map(({marketplace_id}) => {
-          this.LoadMarketplace({marketplaceId: marketplace_id, localizationKey, force});
+          this.rootStore.LoadMarketplace({marketplaceId: marketplace_id, localizationKey, force: true});
           this.LoadOwnedItems({marketplaceId: marketplace_id, localizationKey, force});
         });
 
@@ -2386,7 +2386,7 @@ class MediaPropertyStore {
               return;
             }
 
-            await this.LoadMarketplace({marketplaceId: permissionItem.marketplace.marketplace_id, localizationKey});
+            await this.rootStore.LoadMarketplace({marketplaceId: permissionItem.marketplace.marketplace_id, localizationKey});
 
             const marketplaceItem = this.rootStore.marketplaces[permissionItem.marketplace.marketplace_id]?.items
               ?.find(item => item.sku === permissionItem.marketplace_sku);
@@ -2421,10 +2421,13 @@ class MediaPropertyStore {
 
             permissionItems[permissionItemId].purchasable = itemInfo?.marketplacePurchaseAvailable;
             permissionItems[permissionItemId].purchaseAuthorized = itemInfo?.marketplacePurchaseAuthorized;
+            permissionItems[permissionItemId].marketplaceItem = marketplaceItem;
+            permissionItems[permissionItemId].contractAddress = contractAddress;
           })
         );
 
         if(this.rootStore.loggedIn) {
+          // Mark ownership
           await Promise.all(
             Object.keys(permissionContracts).map(async marketplaceId => {
               const ownedItems = await this.LoadOwnedItems({marketplaceId});
@@ -2439,6 +2442,24 @@ class MediaPropertyStore {
               }
             })
           );
+
+          // Set alternate display on permission items
+          Object.keys(permissionItems).forEach(permissionItemId => {
+            if((permissionItems[permissionItemId]?.alternate_displays || []).length === 0) {
+              return;
+            }
+
+            let alternateDisplay = permissionItems[permissionItemId]?.alternate_displays.find(display =>
+              permissionItems[display.permission_item_id]?.authorized
+            );
+
+            if(alternateDisplay) {
+              Object.keys(alternateDisplay).forEach(key =>
+                key === "permission_item_id" ? undefined :
+                  permissionItems[permissionItemId][key] = alternateDisplay[key]
+              );
+            }
+          });
         }
 
         runInAction(() => {
@@ -2448,15 +2469,6 @@ class MediaPropertyStore {
           };
         });
       }
-    });
-  });
-
-  LoadMarketplace = flow(function * ({marketplaceId, localizationKey, force=false}) {
-    yield this.LoadResource({
-      key: "Marketplace",
-      id: marketplaceId,
-      force,
-      Load: async () => await this.rootStore.LoadMarketplace(marketplaceId, localizationKey)
     });
   });
 

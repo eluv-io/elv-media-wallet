@@ -910,7 +910,7 @@ const LoginComponent = observer(({customizationOptions, userData, setUserData, C
 
   return (
     <div
-      style={customizationOptions.styles}
+      style={customizationOptions?.styles || {}}
       className={`login-page ${rootStore.darkMode ? "login-page--dark" : ""}`}
     >
       <Background customizationOptions={customizationOptions} Close={Close} />
@@ -923,7 +923,7 @@ const LoginComponent = observer(({customizationOptions, userData, setUserData, C
           loading={settingCodeAuth || savingUserData}
           codeAuthSet={codeAuthSet}
           LogIn={LogIn}
-          customizationOptions={customizationOptions}
+          customizationOptions={customizationOptions || {}}
           errorMessage={errorMessage}
         />
       </div>

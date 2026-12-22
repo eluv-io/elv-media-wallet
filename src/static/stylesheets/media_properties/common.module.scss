@@ -807,6 +807,7 @@
   min-height: 40px;
   padding-inline: 20px;
   position: relative;
+  text-align: center;
   transition: background-color 0.15s ease, border 0.15s ease, color 0.1s ease, opacity 0.15s ease;
   user-select: none;
 
@@ -839,6 +840,8 @@
     background-color: var(--property-button-background);
     border: 1px solid var(--property-button-border-color);
     color: var(--property-button-text);
+
+    --loader-color-rgb: 0, 0, 0;
 
     * {
       color: var(--property-button-text);

@@ -1,4 +1,3 @@
-
 console.time("Initial Load");
 
 import {SearchParams} from "@/utils/Utils";
@@ -28,6 +27,7 @@ import MediaStore from "@/stores/MediaStore";
 import NFTContractABI from "../static/abi/NFTContract";
 import {v4 as UUID, parse as ParseUUID} from "uuid";
 import MergeWith from "lodash/mergeWith";
+import {DiscountedPrice} from "@/components/common/UIComponents.jsx";
 
 import LocalizationEN from "@/assets/localizations/en.yml";
 import {MediaPropertyBasePath} from "@/utils/MediaPropertyUtils";
@@ -1113,9 +1113,6 @@ class RootStore {
         noAuth: true
       });
 
-      // Reload marketplaces so they will be reloaded and authorization rechecked
-      yield Promise.all(Object.keys(this.marketplaces).map(async marketplaceId => await this.LoadMarketplace(marketplaceId)));
-
       this.HideLogin();
 
       yield this.cryptoStore.LoadConnectedAccounts();
@@ -1523,7 +1520,7 @@ class RootStore {
     }
   }
 
-  LoadMarketplace = flow(function * (marketplaceId, localizationKey) {
+  LoadMarketplace = flow(function * ({marketplaceId, localizationKey, force=false}) {
     if(!this.walletClient.marketplaceLoadingStarted) {
       this.walletClient.marketplaceLoadingStarted = true;
       yield this.walletClient.LoadAvailableMarketplaces();
@@ -1534,28 +1531,64 @@ class RootStore {
       yield new Promise(resolve => setTimeout(resolve, 100));
     }
 
-    if(!this.marketplaces[marketplaceId]) {
-      const marketplace = yield this.walletClient.Marketplace({marketplaceParams: {marketplaceId}, localizationKey});
+    yield this.LoadResource({
+      key: "Marketplace",
+      id: marketplaceId,
+      force,
+      Load: async () => {
+        const marketplace = await this.walletClient.Marketplace({marketplaceParams: {marketplaceId}, localizationKey});
 
-      yield this.checkoutStore.MarketplaceStock({tenantId: marketplace.tenant_id});
-      yield this.checkoutStore.MarketplacePrices({tenantId: marketplace.tenant_id});
+        await this.checkoutStore.MarketplaceStock({tenantId: marketplace.tenant_id});
+        await this.checkoutStore.MarketplacePrices({tenantId: marketplace.tenant_id});
 
-      marketplace.items = marketplace.items.map(item => {
-        if(this.checkoutStore.priceInfo[item.sku]) {
-          item.price = {
-            ...(item.price || {}),
-            ...(this.checkoutStore.priceInfo[item.sku].allin_price_map || {}),
-            USD: item.price.USD
-          };
-        }
+        const ownedItems = (await this.walletClient.UserItems({
+          userAddress: this.client.CurrentAccountAddress(),
+          marketplaceId,
+          limit: 1000
+        })).results || [];
 
-        return item;
-      });
+        marketplace.items = marketplace.items.map(item => {
+          if(this.checkoutStore.priceInfo[item.sku]) {
+            item.price = {
+              ...(item.price || {}),
+              ...(this.checkoutStore.priceInfo[item.sku].allin_price_map || {}),
+              USD: item.price.USD
+            };
+          }
 
-      this.marketplaces[marketplaceId] = marketplace;
-    }
+          item.owned = !!ownedItems
+            .find(({contractAddress}) =>
+              this.client.utils.EqualAddress(
+                contractAddress,
+                item.nftTemplateMetadata.address
+              )
+            );
 
-    return this.marketplaces[marketplaceId];
+          return item;
+        });
+
+        marketplace.items = marketplace.items
+          .map(item => {
+            if(item.owned || (item.owned_item_discounts || []).length === 0) {
+              return item;
+            }
+
+            const discount = (item.owned_item_discounts
+              .filter(discount =>
+                discount.sku &&
+                marketplace.items.find(item => item.sku === discount.sku)?.owned
+              )
+              .map(discount => DiscountedPrice({marketplaceItem: item, discount}))
+              .sort((a, b) => a.discountAmount > b.discountAmount ? -1 : 1))[0];
+
+            return !discount ? item : {...item, discount};
+          });
+
+
+        this.marketplaces[marketplaceId] = marketplace;
+        return this.marketplaces[marketplaceId];
+      }
+    });
   });
 
   MarketplaceOwnedItems = flow(function * ({marketplace, userAddress}) {
@@ -2987,7 +3020,7 @@ class RootStore {
         yield new Promise(resolve => setTimeout(resolve, 500));
       }
 
-      key = `load${key}-${this.currentAddress || "anonymous"}`;
+      key = `load${key}-${this.CurrentAddress() || "anonymous"}`;
     }
 
     if(force || (ttlSeconds && this._resources[key]?.[id] && Date.now() - this._resources[key][id].retrievedAt > ttlSeconds * 1000)) {

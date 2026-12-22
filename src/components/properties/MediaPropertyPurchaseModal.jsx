@@ -7,11 +7,10 @@ import {TextInput} from "@mantine/core";
 import {Loader} from "@/components/common/Loaders";
 import {NFTInfo, SHA512, ValidEmail} from "@/utils/Utils";
 import {Button, ExpandableDescription, LoaderImage, Modal} from "@/components/properties/Common";
-import {FormatPriceString, LocalizeString, ParseMoney, PriceCurrency} from "@/components/common/UIComponents";
+import {DiscountedPrice, FormatPriceString, LocalizeString, PriceCurrency} from "@/components/common/UIComponents";
 import SupportedCountries from "@/utils/SupportedCountries";
 import {roundToDown} from "round-to";
 import {useHistory, useRouteMatch} from "react-router-dom";
-import {LoginGate} from "@/components/common/LoginGate";
 import {
   MediaPropertyBasePath,
   MediaPropertyPurchaseParams,
@@ -24,42 +23,6 @@ import PurchaseIcon from "@/assets/icons/listing.svg";
 import XIcon from "@/assets/icons/x.svg";
 
 const S = (...classes) => classes.map(c => PurchaseModalStyles[c] || "").join(" ");
-
-
-
-const DiscountedPrice = ({item, discountCode={}}) => {
-  if(!item.marketplaceItem) { return {}; }
-
-  const { currency } = PriceCurrency(item.marketplaceItem.price);
-
-  if(!currency) {
-    return {};
-  }
-
-  const originalPrice = ParseMoney(item.marketplaceItem.price[currency], currency);
-  let discountAmount = 0;
-  if(discountCode?.percent) {
-    discountAmount = ParseMoney(item.marketplaceItem.price[currency] * (discountCode.percent / 100), currency);
-  } else if(discountCode?.price?.[currency]) {
-    discountAmount = (
-      ParseMoney(item.marketplaceItem.price[currency], currency) -
-      ParseMoney(discountCode.price[currency], currency)
-    );
-  } else {
-    return {};
-  }
-
-  return {
-    currency,
-    originalPrice,
-    originalPriceStr: FormatPriceString({[currency]: originalPrice}, {stringOnly: true}),
-    discountPercent: discountCode.percent ? `${discountCode.percent}%` : "",
-    discountAmount,
-    discountAmountStr: FormatPriceString({[currency]: discountAmount}, {stringOnly: true}),
-    discountedPrice: originalPrice - discountAmount,
-    discountedPriceStr: FormatPriceString({[currency]: originalPrice - discountAmount}, {stringOnly: true}),
-  };
-};
 
 const DiscountInput = observer(({item, Update}) => {
   const [codeInput, setCodeInput] = useState("");
@@ -125,7 +88,7 @@ const DiscountInput = observer(({item, Update}) => {
 
   const { discountPercent, discountAmountStr } = DiscountedPrice({
     item,
-    discountCode: selectedCode
+    discountCodeInfo: selectedCode
   });
 
   let message = l10n.discounts.discount;
@@ -161,7 +124,7 @@ const Item = observer(({item, children, hideInfo, hidePrice, showDescription, di
   const hasDetails = !showDescription && (item.subtitle || item.description);
   const [showDetails, setShowDetails] = useState(showDescription);
 
-  const {currency, discountedPrice} = DiscountedPrice({item, discountCode: discountCodeInfo});
+  const {currency, discountedPrice} = DiscountedPrice({item, discountCodeInfo});
 
   return (
     <div className={S("item-container")}>
@@ -413,7 +376,7 @@ const Payment = observer(({item, Back}) => {
   const [discountCodeInfo, setDiscountCodeInfo] = useState(null);
 
   const {currency} = PriceCurrency(item.price);
-  const {discountedPrice} = DiscountedPrice({item, discountCode: discountCodeInfo});
+  const {discountedPrice} = DiscountedPrice({item, discountCodeInfo});
 
   let paymentOptions = { stripe: { enabled: true } };
 
@@ -908,7 +871,7 @@ const PurchaseModalContent = observer(({items, itemId, confirmationId, secondary
     // Format purchase items
     Promise.all(
       items?.map(async item =>
-        await mediaPropertyStore.LoadMarketplace({marketplaceId: item.marketplace?.marketplace_id})
+        await rootStore.LoadMarketplace({marketplaceId: item.marketplace?.marketplace_id})
       )
     ).then(() => {
       const formattedPurchaseItems = (
@@ -1095,6 +1058,12 @@ const MediaPropertyPurchaseModal = observer(() => {
     }
   }, [location.search]);
 
+  useEffect(() => {
+    if(!rootStore.loggedIn && purchaseItems?.length > 0) {
+      rootStore.ShowLogin({backPath});
+    }
+  }, [purchaseItems]);
+
   if(params.unlessPermissions) {
     const hasPermissions = !!params.unlessPermissions?.find(permissionItemId =>
       mediaPropertyStore.permissionItems[permissionItemId]?.authorized
@@ -1108,29 +1077,27 @@ const MediaPropertyPurchaseModal = observer(() => {
   }
 
   return (
-    <LoginGate backPath={backPath} Condition={() => (purchaseItems || []).length > 0}>
-      <Modal
-        size="auto"
-        centered
-        opened={(purchaseItems || []).length > 0}
-        onClose={params.confirmationId ? () => {} : Close}
-        bodyClassName={S("form-container")}
-        withCloseButton={rootStore.pageWidth < 850 && !params.confirmationId}
-        header={header}
-      >
-        {
-          (purchaseItems || []).length === 0 ? null :
-            <PurchaseModalContent
-              items={purchaseItems}
-              itemId={params.itemId || params.listingId}
-              secondaryPurchaseOption={params.secondaryPurchaseOption}
-              confirmationId={params.confirmationId}
-              setHeader={setHeader}
-              Close={Close}
-            />
-        }
-      </Modal>
-    </LoginGate>
+    <Modal
+      size="auto"
+      centered
+      opened={rootStore.loggedIn && (purchaseItems || []).length > 0}
+      onClose={params.confirmationId ? () => {} : Close}
+      bodyClassName={S("form-container")}
+      withCloseButton={rootStore.pageWidth < 850 && !params.confirmationId}
+      header={header}
+    >
+      {
+        (purchaseItems || []).length === 0 ? null :
+          <PurchaseModalContent
+            items={purchaseItems}
+            itemId={params.itemId || params.listingId}
+            secondaryPurchaseOption={params.secondaryPurchaseOption}
+            confirmationId={params.confirmationId}
+            setHeader={setHeader}
+            Close={Close}
+          />
+      }
+    </Modal>
   );
 });
 

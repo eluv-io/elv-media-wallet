@@ -261,7 +261,7 @@ const UserRouteWrapper = observer(({children}) => {
 
   if(match.params.userId === "me") {
     return (
-      <LoginGate>
+      <LoginGate name="User">
         { children }
       </LoginGate>
     );
@@ -373,7 +373,7 @@ const PropertyRouteWrapper = observer(({children}) => {
     match.params.mediaItemSlugOrId &&
     !rootStore.loggedIn
   ) {
-    return <LoginGate backPath={rootStore.backPath} />;
+    return <LoginGate name="Media" backPath={rootStore.backPath} />;
   }
 
   if(page?.permissions?.authorized && permissions?.authorized) {
@@ -504,7 +504,7 @@ const RenderRoutes = observer(({basePath, routeList, Wrapper}) => {
 
           if(authed) {
             result = (
-              <LoginGate Condition={typeof authed === "function" ? authed : undefined} ignoreCapture={ignoreLoginCapture} to="/marketplaces">
+              <LoginGate name="Authed Path" Condition={typeof authed === "function" ? authed : undefined} ignoreCapture={ignoreLoginCapture} to="/marketplaces">
                 { result }
               </LoginGate>
             );
